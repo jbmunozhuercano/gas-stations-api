@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.1](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.0...gas-stations-api-v2.5.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* guard select against non-array region API responses ([da38129](https://github.com/jbmunozhuercano/gas-stations-api/commit/da38129db4635eef1816e0efc92ffdee3370fbdc))
+* guard select against non-array region API responses ([b5e1cb1](https://github.com/jbmunozhuercano/gas-stations-api/commit/b5e1cb16c68c1638771778a37769c2ae31da53c7))
+
 ## [2.5.0](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.4.2...gas-stations-api-v2.5.0) (2026-10-02)
 
 
