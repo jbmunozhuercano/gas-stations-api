@@ -34,10 +34,12 @@ export function Select({
   const fetchCommunities = async () => {
     try {
       const response = await fetch('/api/region/');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      setCommunities(data);
+      setCommunities(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error fetching communities:', error);
+      setCommunities([]);
     }
   };
 
