@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.3](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.2...gas-stations-api-v2.5.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* fetch ministry API from the browser instead of server proxy ([72739e7](https://github.com/jbmunozhuercano/gas-stations-api/commit/72739e70b54224b82d1cc0a6b369e6dd7e770235))
+* fetch ministry API from the browser instead of server proxy ([45355a8](https://github.com/jbmunozhuercano/gas-stations-api/commit/45355a8108f8999e4c36c9b4ff2e9c0bd2e0d02a))
+
 ## [2.5.2](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.1...gas-stations-api-v2.5.2) (2026-12-09)
 
 
