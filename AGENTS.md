@@ -2,7 +2,7 @@
 
 ## Project
 
-Next.js 16 (App Router) + React 19 + TypeScript. Displays Spanish gas station prices from a government API (`sedeaplicaciones.minetur.gob.es`). Deployed on Vercel. UI is in Spanish (`lang="es"`).
+Next.js 16 (App Router) + React 19 + TypeScript. Displays Spanish gas station prices from a government API (`energia.serviciosmin.gob.es`). Deployed on Vercel. UI is in Spanish (`lang="es"`).
 
 ## Commands
 
@@ -21,10 +21,7 @@ Testing framework: **Vitest** with **React Testing Library**. Test files are in 
 ## Architecture
 
 - **App Router** — all routes under `app/`. No `pages/` directory.
-- **API routes** — `app/api/` proxies the external Spanish government API:
-  - `GET /api/region` — list of autonomous communities
-  - `GET /api/gas-stations` — all stations (previous day's prices)
-  - `GET /api/gas-stations/[regionCode]` — stations filtered by region code (e.g. `10` for Valencia)
+- **Data fetching** — the browser calls the ministry API directly (CORS `Access-Control-Allow-Origin: *`). Base URL and URL builders live in `app/constants/ministryApi.ts`. There are no API proxy routes.
 - **Single page** — `app/page.tsx` is the entire client-side app (`'use client'`).
 - **Leaflet map** — `GasStationsMap` is dynamically imported with `ssr: false` (required for Leaflet in Next.js).
 - **Path alias** — `@/*` maps to the project root.
@@ -33,8 +30,7 @@ Testing framework: **Vitest** with **React Testing Library**. Test files are in 
 
 - **Leaflet icon fix** — `GasStationsMap/index.tsx` deletes `L.Icon.Default.prototype._getIconUrl` to fix broken default icons in webpack/Next.js. Do not remove this.
 - **Comma decimal separator** — The external API returns coordinates and prices with commas as decimal separators (e.g. `"39,4699"`). Always `.replace(',', '.')` before `parseFloat()`.
-- **Date-based API** — `/api/gas-stations` uses yesterday's date. The external API only provides historical data.
-- **API routes use `node-fetch`** — not Next.js built-in `fetch`. Keep this consistent.
+- **Ministry geo-block** — `energia.serviciosmin.gob.es` only responds to Spanish IPs; foreign/datacenter IPs (including Vercel's servers) get connection timeouts. Always fetch from the browser, never proxy through a server.
 - **No env files** — No `.env` required. All data is fetched from public APIs at runtime.
 - **Opening hours** — `app/utils/stationHours.ts` parses `Horario` field to determine open/closed status. Uses `Europe/Madrid` timezone. Handles midnight-crossing schedules (e.g. `06:00-02:00`). Stations with unknown/empty `Horario` keep price-based pin color.
 

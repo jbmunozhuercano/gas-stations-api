@@ -13,6 +13,7 @@ import { useGeolocation } from './hooks/useGeolocation';
 import { filterStationsByDistance } from './utils/distance';
 import { getFavorites, toggleFavorite } from './utils/favorites';
 import { REGION_CENTERS } from './constants/regionCenters';
+import { stationsByRegionUrl } from './constants/ministryApi';
 import dynamic from 'next/dynamic';
 
 import type { Station } from './types/station';
@@ -105,7 +106,7 @@ export default function Home(): JSX.Element {
 
   useEffect(() => {
     if (regionCode) {
-      fetchStations(`/api/gas-stations/${regionCode}`);
+      fetchStations(stationsByRegionUrl(regionCode));
       setUseLocation(false);
       setInputValue('');
       setSearchTerm('');
