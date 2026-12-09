@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.2](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.1...gas-stations-api-v2.5.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* migrate Minetur API base URL to energia.serviciosmin.gob.es ([a0c0dcf](https://github.com/jbmunozhuercano/gas-stations-api/commit/a0c0dcf01625cc80978ac37de0716f7244372f4d))
+* migrate Minetur API base URL to energia.serviciosmin.gob.es ([38d79b0](https://github.com/jbmunozhuercano/gas-stations-api/commit/38d79b05b32e49d31c59817d9381367917e391d0))
+
 ## [2.5.1](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.0...gas-stations-api-v2.5.1) (2026-12-08)
 
 
