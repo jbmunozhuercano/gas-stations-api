@@ -6,7 +6,7 @@ export async function GET() {
   )
     .toString()
     .padStart(2, '0')}-${date.getFullYear()}`;
-  const url = `https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/${yesterday}`;
+  const url = `https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestresHist/${yesterday}`;
 
   try {
     const response = await fetch(url);
