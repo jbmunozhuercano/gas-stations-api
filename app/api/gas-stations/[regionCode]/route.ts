@@ -17,7 +17,7 @@ export async function GET(
     );
   }
 
-  const url = `https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroCCAA/${regionCode}`;
+  const url = `https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroCCAA/${regionCode}`;
 
   try {
     const response = await fetch(url);

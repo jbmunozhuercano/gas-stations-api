@@ -1,6 +1,6 @@
 export async function GET(): Promise<Response> {
   const url =
-    'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/Listados/ComunidadesAutonomas/';
+    'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/Listados/ComunidadesAutonomas/';
 
   try {
     const response = await fetch(url);
