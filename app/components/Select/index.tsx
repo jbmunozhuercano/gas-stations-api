@@ -1,5 +1,6 @@
 import { JSX, useEffect, useState } from 'react';
 import styles from './Select.module.css';
+import { COMMUNITIES_URL } from '../../constants/ministryApi';
 
 type SelectProps = {
   regionCode: string;
@@ -33,7 +34,7 @@ export function Select({
 
   const fetchCommunities = async () => {
     try {
-      const response = await fetch('/api/region/');
+      const response = await fetch(COMMUNITIES_URL);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       setCommunities(Array.isArray(data) ? data : []);

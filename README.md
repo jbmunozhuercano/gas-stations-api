@@ -1,7 +1,7 @@
 # Description
 
 App to show the prices of the gas stations in Spain.
-The data is obtained from https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/help.<br/>It uses **Next.js** and **React.js**.
+The data is obtained from https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/help.<br/>It uses **Next.js** and **React.js**.
 
 ## Demo
 
@@ -40,7 +40,6 @@ npm run test:coverage # Run tests with coverage report
 - `app/utils/__tests__/` - Unit tests for utility functions
 - `app/hooks/__tests__/` - Tests for custom hooks
 - `app/components/*/__tests__/` - Component tests
-- `app/api/*/__tests__/` - API route tests
 
 ### Writing Tests
 
@@ -83,11 +82,14 @@ This application displays information about gas stations in Spain, including the
 - **LocationButton**: Button to trigger geolocation and center the map.
 - **GasTypeSelector**: Dropdown to select the fuel type and update price colors on the map.
 
-### API Endpoints
+### Data Source
 
-- **/api/gas-stations**: Fetches all gas stations.
-- **/api/gas-stations/[regionCode]**: Fetches gas stations for a specific community.
-- **/api/region**: Fetches all autonomous communities (regions) data.
+The app fetches directly from the ministry API in the browser (CORS is enabled):
+
+- **Communities**: `GET /Listados/ComunidadesAutonomas/`
+- **Stations by region**: `GET /EstacionesTerrestres/FiltroCCAA/{regionCode}`
+
+The ministry only responds to Spanish IPs, so the data must be fetched from the client — a server-side proxy would be geo-blocked.
 
 ### Map Libraries
 
