@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.6.0](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.3...gas-stations-api-v2.6.0) (2026-12-26)
+
+
+### Features
+
+* improve search, loading states and reliability ([0a43436](https://github.com/jbmunozhuercano/gas-stations-api/commit/0a43436f88d256deecbbc32e02df0140ea9ae4d1))
+* improve search, loading states and reliability ([b483ecb](https://github.com/jbmunozhuercano/gas-stations-api/commit/b483ecb5ef30dde0ba9c98c27ad1729cba469a46))
+
+
+### Documentation
+
+* add SDD specs and improvement analysis ([7473fde](https://github.com/jbmunozhuercano/gas-stations-api/commit/7473fdeae015923ca18f1ea7c4a8b6ef0b3983fc))
+* add SDD specs and improvement analysis ([6bc1bd3](https://github.com/jbmunozhuercano/gas-stations-api/commit/6bc1bd338f1a490c29b256072ccf290ac4dff78f))
+
 ## [2.5.3](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.2...gas-stations-api-v2.5.3) (2026-12-09)
 
 
