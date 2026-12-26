@@ -1,8 +1,8 @@
-import { JSX } from 'react';
+import { Fragment, JSX } from 'react';
 import styles from './StationCard.module.css';
 import type { Station } from '../../types/station';
 import { isStationOpen } from '../../utils/stationHours';
-import { sanitizeHtml } from '../../utils/sanitizeHtml';
+import { splitSchedule } from '../../utils/formatSchedule';
 
 interface StationCardProps {
   station: Station;
@@ -13,10 +13,6 @@ interface StationCardProps {
 
 /**
  * Generates a gas station card component with all the elements.
- *
- * @param {StationCardProps} props - The props for the StationCard component.
- * @param {Station} props.station - The gas station data to display.
- * @returns {JSX.Element} The StationCard component.
  */
 
 export function StationCard({
@@ -26,6 +22,7 @@ export function StationCard({
   onToggleFavorite,
 }: StationCardProps): JSX.Element {
   const isOpen = isStationOpen(station.Horario);
+  const scheduleLines = splitSchedule(station.Horario);
 
   return (
     <div className={styles.card}>
@@ -70,20 +67,23 @@ export function StationCard({
         <dd>{station['C.P.']}</dd>
 
         <dt>Horario</dt>
-        <dd
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHtml(station.Horario.replace(';', '<br />')),
-          }}
-        ></dd>
+        <dd>
+          {scheduleLines.map((line, index) => (
+            <Fragment key={`${line}-${index}`}>
+              {index > 0 && <br />}
+              {line}
+            </Fragment>
+          ))}
+        </dd>
 
-        <dt>Gasoleo A</dt>
+        <dt>Gasóleo A</dt>
         <dd>
           {station['Precio Gasoleo A']
             ? `${station['Precio Gasoleo A']}€`
             : 'N/D'}
         </dd>
 
-        <dt>Gasoleo Prem.</dt>
+        <dt>Gasóleo Prem.</dt>
         <dd>
           {station['Precio Gasoleo Premium']
             ? `${station['Precio Gasoleo Premium']}€`
@@ -112,7 +112,7 @@ export function StationCard({
         )}
       </dl>
       <a
-        className={`${styles.link} ${isOpen === false ? styles.linkDisabled : ''}`}
+        className={styles.link}
         href={`https://www.google.es/maps/place/${station.Latitud.replace(
           ',',
           '.'
@@ -120,10 +120,8 @@ export function StationCard({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Abrir ${station.Rótulo} en Google Maps`}
-        aria-disabled={isOpen === false}
-        tabIndex={isOpen === false ? -1 : 0}
       >
-        <h5>Google Maps</h5>
+        <span className={styles.linkLabel}>Google Maps</span>
       </a>
     </div>
   );

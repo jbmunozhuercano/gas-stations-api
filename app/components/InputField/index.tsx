@@ -10,13 +10,7 @@ type InputProps = {
 };
 
 /**
- * The PcInput component is an input field that allows the user to filter stations by postal code.
- *
- * @param {Object} props - The props object.
- * @param {string} props.postalCode - The current postal code value.
- * @param {function} props.setPostalCode - A function to update the postal code value.
- *
- * @returns {React.JSX.Element} The PcInput component.
+ * Text input used to filter stations by municipality, station name or postal code.
  */
 
 export function InputField({
@@ -27,11 +21,7 @@ export function InputField({
   disabled = true,
 }: InputProps): JSX.Element {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    const regex = /^[a-zA-ZáéíóúñüÁÉÍÓÚÑÜ\s]*$/;
-    if (regex.test(value)) {
-      onInputChange(value.trim());
-    }
+    onInputChange(e.target.value);
   };
 
   return (
@@ -44,6 +34,8 @@ export function InputField({
       value={searchTerm}
       onChange={handleChange}
       autoComplete="address-level2"
+      enterKeyHint="search"
+      maxLength={80}
       disabled={disabled}
       aria-label="Buscar por municipio"
     />

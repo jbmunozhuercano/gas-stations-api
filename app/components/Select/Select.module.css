@@ -38,3 +38,34 @@
     border-width: 2px;
   }
 }
+
+.select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.retry {
+  font-family: var(--main-font);
+  padding: 9px 12px;
+  border-radius: 12px;
+  background-color: var(--color-1);
+  border: 2px solid var(--error-bd);
+  color: var(--color-5);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.retry:hover {
+  border-color: var(--color-3);
+}
+
+@media screen and (max-width: 767px) {
+  .retry {
+    order: 6;
+    padding: 8px;
+    font-size: 0.7rem;
+    border-width: 1px;
+  }
+}

@@ -13,6 +13,7 @@ export function LocationInfo({
   averagePrice: number;
 }) {
   const [visible, setVisible] = useState(true);
+  const stationLabel = count === 1 ? 'gasolinera' : 'gasolineras';
 
   useEffect(() => {
     setVisible(true);
@@ -26,12 +27,15 @@ export function LocationInfo({
     <div className={styles.locationInfo} role="status" aria-live="polite">
       {useLocation && (
         <p>
-          Mostrando gasolineras en un radio de <span>3km</span> de tu ubicación
+          Mostrando gasolineras en un radio de <span>3 km</span> de tu ubicación
           actual.
         </p>
       )}
       <p>
-        Encontradas: <span>{count} gasolineras.</span>
+        Encontradas:{' '}
+        <span>
+          {count} {stationLabel}.
+        </span>
       </p>
       <p>
         Precio medio para <span>{selectedFuelLabel}</span> es de

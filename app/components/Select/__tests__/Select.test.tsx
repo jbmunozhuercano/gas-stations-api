@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Select } from '..';
+import { clearCommunitiesCache } from '../../../utils/communities';
 
 const mockCommunities = [
   { IDCCAA: '01', CCAA: 'Andalucía' },
@@ -12,6 +13,7 @@ const mockCommunities = [
 describe('Select', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearCommunitiesCache();
     vi.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
       json: () => Promise.resolve(mockCommunities),
@@ -20,13 +22,19 @@ describe('Select', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    clearCommunitiesCache();
   });
 
-  it('renders with default option', () => {
+  it('shows loading state and then the default option', async () => {
     render(<Select regionCode="" setRegionCode={() => {}} />);
-    expect(
-      screen.getByText('Comunidad')
-    ).toBeInTheDocument();
+
+    expect(screen.getByRole('combobox')).toBeDisabled();
+    expect(screen.getByText('Cargando…')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Comunidad')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('combobox')).toBeEnabled();
   });
 
   it('fetches and renders communities on mount', async () => {
@@ -70,5 +78,29 @@ describe('Select', () => {
 
     const select = screen.getByRole('combobox');
     expect(select).toHaveValue('01');
+  });
+
+  it('shows an error state and retries loading communities', async () => {
+    const fetchMock = vi
+      .spyOn(global, 'fetch')
+      .mockRejectedValueOnce(new Error('network error'))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(mockCommunities),
+      } as Response);
+
+    render(<Select regionCode="" setRegionCode={() => {}} />);
+
+    const retryButton = await screen.findByRole('button', {
+      name: 'Reintentar carga de comunidades',
+    });
+    expect(screen.getByText('Error al cargar')).toBeInTheDocument();
+
+    await userEvent.click(retryButton);
+
+    await waitFor(() => {
+      expect(screen.getByText('Andalucía')).toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -72,3 +72,42 @@
     height: 20px;
   }
 }
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+  animation: locationPulse 1s ease-in-out infinite;
+}
+
+@keyframes locationPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .button.loading {
+    padding: 0 4px;
+    gap: 4px;
+  }
+  .button.loading .label {
+    display: inline;
+    max-width: 62px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.6rem;
+    line-height: 1;
+  }
+  .spinner {
+    width: 13px;
+    height: 13px;
+  }
+}

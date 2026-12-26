@@ -155,3 +155,27 @@ describe('useGeolocation', () => {
     expect(result.current.loading).toBe(true);
   });
 });
+
+describe('useGeolocation options', () => {
+  it('uses a balanced accuracy and an 8 second timeout', () => {
+    const getCurrentPosition = vi.mocked(
+      navigator.geolocation.getCurrentPosition,
+    );
+    getCurrentPosition.mockImplementation(() => {});
+
+    const { result } = renderHook(() => useGeolocation());
+    act(() => {
+      result.current.getCurrentLocation();
+    });
+
+    expect(getCurrentPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      expect.objectContaining({
+        enableHighAccuracy: false,
+        timeout: 8000,
+        maximumAge: 300000,
+      }),
+    );
+  });
+});
