@@ -1,26 +1,17 @@
 import { JSX, useEffect, useState } from 'react';
 import styles from './Select.module.css';
-import { COMMUNITIES_URL } from '../../constants/ministryApi';
+import { loadCommunities, type Community } from '../../utils/communities';
 
 type SelectProps = {
   regionCode: string;
   setRegionCode: (regionCode: string) => void;
 };
 
-type Community = {
-  IDCCAA: string;
-  CCAA: string;
-};
+type LoadStatus = 'loading' | 'ready' | 'error';
 
 /**
  * The Select component is a dropdown that allows the user to select a region
  * of Spain.
- *
- * @param {Object} props - The props object.
- * @param {string} props.regionCode - The code of the selected region.
- * @param {function} props.setRegionCode - A function to update the selected region.
- *
- * @returns {JSX.Element} The Select component.
  */
 
 export function Select({
@@ -28,36 +19,66 @@ export function Select({
   setRegionCode,
 }: SelectProps): JSX.Element {
   const [communities, setCommunities] = useState<Community[]>([]);
-  useEffect(() => {
-    fetchCommunities();
-  }, []);
+  const [status, setStatus] = useState<LoadStatus>('loading');
+  const [retryKey, setRetryKey] = useState(0);
 
-  const fetchCommunities = async () => {
-    try {
-      const response = await fetch(COMMUNITIES_URL);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      setCommunities(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Error fetching communities:', error);
-      setCommunities([]);
-    }
-  };
+  useEffect(() => {
+    let cancelled = false;
+    setStatus('loading');
+
+    loadCommunities()
+      .then((data) => {
+        if (cancelled) return;
+        setCommunities(data);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCommunities([]);
+        setStatus('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [retryKey]);
+
+  const placeholder =
+    status === 'loading'
+      ? 'Cargando…'
+      : status === 'error'
+        ? 'Error al cargar'
+        : 'Comunidad';
 
   return (
-    <select
-      id="region-select"
-      className={styles.select}
-      value={regionCode}
-      onChange={(e) => setRegionCode(e.target.value)}
-      aria-label="Selecciona una comunidad autónoma"
-    >
-      <option value="">Comunidad</option>
-      {communities.map((community) => (
-        <option key={community.IDCCAA} value={community.IDCCAA}>
-          {community.CCAA}
-        </option>
-      ))}
-    </select>
+    <>
+      <select
+        id="region-select"
+        className={styles.select}
+        value={regionCode}
+        onChange={(e) => setRegionCode(e.target.value)}
+        aria-label="Selecciona una comunidad autónoma"
+        aria-busy={status === 'loading'}
+        disabled={status !== 'ready'}
+      >
+        <option value="">{placeholder}</option>
+        {status === 'ready' &&
+          communities.map((community) => (
+            <option key={community.IDCCAA} value={community.IDCCAA}>
+              {community.CCAA}
+            </option>
+          ))}
+      </select>
+      {status === 'error' && (
+        <button
+          type="button"
+          className={styles.retry}
+          onClick={() => setRetryKey((key) => key + 1)}
+          aria-label="Reintentar carga de comunidades"
+        >
+          Reintentar
+        </button>
+      )}
+    </>
   );
 }

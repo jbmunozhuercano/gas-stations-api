@@ -16,13 +16,22 @@ export function LocationButton({
 }: LocationButtonProps): JSX.Element {
   return (
     <button
-      className={styles.button}
+      className={`${styles.button} ${loading ? styles.loading : ''}`}
       onClick={onClick}
       disabled={disabled || loading}
-      aria-label={loading ? 'Obteniendo ubicación...' : 'Buscar gasolineras cerca de mí'}
+      aria-busy={loading}
+      aria-label={
+        loading ? 'Obteniendo ubicación...' : 'Buscar gasolineras cerca de mí'
+      }
     >
-      <FontAwesomeIcon icon={faLocationDot} aria-hidden="true" />
-      <span className={styles.label}>{loading ? 'Obteniendo...' : 'Cerca de mí'}</span>
+      {loading ? (
+        <span className={styles.spinner} aria-hidden="true" />
+      ) : (
+        <FontAwesomeIcon icon={faLocationDot} aria-hidden="true" />
+      )}
+      <span className={styles.label}>
+        {loading ? 'Obteniendo...' : 'Cerca de mí'}
+      </span>
     </button>
   );
 }

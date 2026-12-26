@@ -9,7 +9,7 @@
   font-size: 0.95em;
   font-weight: 700;
   border: 2px solid var(--color-3);
-  cursor: pointer;
+  cursor: text;
   font-family: var(--main-font);
   opacity: 0.8;
 }

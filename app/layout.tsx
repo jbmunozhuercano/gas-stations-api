@@ -80,6 +80,11 @@ export default function RootLayout({
   return (
     <html lang="es" className={smoochSans.className}>
       <head>
+        <link
+          rel="preconnect"
+          href="https://energia.serviciosmin.gob.es"
+          crossOrigin="anonymous"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

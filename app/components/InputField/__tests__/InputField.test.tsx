@@ -17,7 +17,7 @@ describe('InputField', () => {
     ).toBeInTheDocument();
   });
 
-  it('calls onInputChange with valid alphabet characters', () => {
+  it('calls onInputChange with the typed value', () => {
     const onInputChange = vi.fn();
     render(
       <InputField
@@ -34,7 +34,7 @@ describe('InputField', () => {
     expect(onInputChange).toHaveBeenCalledWith('Madrid');
   });
 
-  it('filters non-alphabet characters', () => {
+  it('allows spaces and keeps them while typing', () => {
     const onInputChange = vi.fn();
     render(
       <InputField
@@ -46,9 +46,48 @@ describe('InputField', () => {
     );
 
     fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: 'Madrid123' },
+      target: { value: 'San Sebastián' },
     });
-    expect(onInputChange).not.toHaveBeenCalled();
+    expect(onInputChange).toHaveBeenCalledWith('San Sebastián');
+  });
+
+  it('allows apostrophes and digits', () => {
+    const onInputChange = vi.fn();
+    render(
+      <InputField
+        type="text"
+        placeholder="Introduce el municipio_"
+        searchTerm=""
+        onInputChange={onInputChange}
+      />
+    );
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: "L'Hospitalet" },
+    });
+    expect(onInputChange).toHaveBeenCalledWith("L'Hospitalet");
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: '28921' },
+    });
+    expect(onInputChange).toHaveBeenCalledWith('28921');
+  });
+
+  it('does not trim trailing spaces before notifying the parent', () => {
+    const onInputChange = vi.fn();
+    render(
+      <InputField
+        type="text"
+        placeholder="Introduce el municipio_"
+        searchTerm=""
+        onInputChange={onInputChange}
+      />
+    );
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'San ' },
+    });
+    expect(onInputChange).toHaveBeenCalledWith('San ');
   });
 
   it('is disabled when disabled prop is true', () => {
@@ -99,22 +138,5 @@ describe('InputField', () => {
       />
     );
     expect(screen.getByRole('textbox')).toHaveValue('Valencia');
-  });
-
-  it('trims trailing spaces from input', () => {
-    const onInputChange = vi.fn();
-    render(
-      <InputField
-        type="text"
-        placeholder="Introduce el municipio_"
-        searchTerm=""
-        onInputChange={onInputChange}
-      />
-    );
-
-    fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: 'Alicante ' },
-    });
-    expect(onInputChange).toHaveBeenCalledWith('Alicante');
   });
 });

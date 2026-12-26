@@ -12,6 +12,9 @@ import { StationList } from './components/StationList';
 import { useGeolocation } from './hooks/useGeolocation';
 import { filterStationsByDistance } from './utils/distance';
 import { getFavorites, toggleFavorite } from './utils/favorites';
+import { matchesStation, normalizeSearchText } from './utils/search';
+import { getCachedStations, setCachedStations } from './utils/stationCache';
+import { REQUEST_TIMEOUT_MS } from './constants/network';
 import { REGION_CENTERS } from './constants/regionCenters';
 import { stationsByRegionUrl } from './constants/ministryApi';
 import dynamic from 'next/dynamic';
@@ -25,6 +28,9 @@ const GasStationsMap = dynamic(
     loading: () => <div className={styles.mapPlaceholder} />,
   },
 );
+
+const STATIONS_ERROR_MESSAGE =
+  'No se pudieron cargar las gasolineras. Comprueba tu conexión e inténtalo de nuevo.';
 
 const FUEL_TYPES: { key: keyof Station; label: string }[] = [
   { key: 'Precio Gasolina 95 E5', label: 'Gasolina 95 E5' },
@@ -55,12 +61,18 @@ export default function Home(): JSX.Element {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
   const [useLocation, setUseLocation] = useState(false);
+  const [locationRequested, setLocationRequested] = useState(false);
   const [focusedStation, setFocusedStation] = useState<Station | null>(null);
   const [focusNonce, setFocusNonce] = useState(0);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [selectedFuel, setSelectedFuel] = useState<keyof Station>(
+    FUEL_TYPES[0].key,
+  );
   const mapRowRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setFavorites(getFavorites());
@@ -80,6 +92,14 @@ export default function Home(): JSX.Element {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current) {
+        clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
+
   const {
     latitude,
     longitude,
@@ -89,33 +109,25 @@ export default function Home(): JSX.Element {
     clearError,
   } = useGeolocation();
 
-  const fetchStations = useCallback(async (url: string) => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Error al obtener datos');
-      const data = await response.json();
-      setStations(data.ListaEESSPrecio);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ha ocurrido un error');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    if (regionCode) {
-      fetchStations(stationsByRegionUrl(regionCode));
-      setUseLocation(false);
-      setInputValue('');
-      setSearchTerm('');
-      setFocusedStation(null);
-      clearError();
-    } else {
-      setStations([]);
+    if (!locationRequested || locationLoading) return;
+
+    if (locationError) {
+      setLocationRequested(false);
+      return;
     }
-  }, [regionCode, fetchStations, clearError]);
+
+    if (latitude !== null && longitude !== null) {
+      setUseLocation(true);
+      setLocationRequested(false);
+    }
+  }, [
+    locationRequested,
+    locationLoading,
+    latitude,
+    longitude,
+    locationError,
+  ]);
 
   const debouncedFilter = useMemo(
     () =>
@@ -131,48 +143,152 @@ export default function Home(): JSX.Element {
     };
   }, [debouncedFilter]);
 
+  useEffect(() => {
+    if (!regionCode) {
+      setStations([]);
+      setError('');
+      setLoading(false);
+      return;
+    }
+
+    const cached = getCachedStations(regionCode);
+    if (cached) {
+      setStations(cached);
+      setError('');
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let timedOut = false;
+    let active = true;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+
+    const load = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const response = await fetch(stationsByRegionUrl(regionCode), {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Error al obtener datos');
+        const data = await response.json();
+        if (!active) return;
+        const nextStations: Station[] = Array.isArray(data?.ListaEESSPrecio)
+          ? data.ListaEESSPrecio
+          : [];
+        setCachedStations(regionCode, nextStations);
+        setStations(nextStations);
+      } catch {
+        if (!active) return;
+        setError(
+          timedOut
+            ? 'La solicitud ha tardado demasiado. Inténtalo de nuevo.'
+            : STATIONS_ERROR_MESSAGE,
+        );
+      } finally {
+        clearTimeout(timeoutId);
+        if (active) setLoading(false);
+      }
+    };
+
+    load();
+
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [regionCode, retryToken]);
+
   const filteredStations = useMemo(() => {
     if (!regionCode || stations.length === 0) return [];
-    if (useLocation && latitude && longitude) {
+    if (useLocation && latitude !== null && longitude !== null) {
       return filterStationsByDistance(stations, latitude, longitude, 3);
     }
-    const term = searchTerm.trim().toLowerCase();
+    const term = normalizeSearchText(searchTerm);
     if (!term) return stations;
-    return stations.filter((s) =>
-      s['Municipio'].toLocaleLowerCase().includes(term),
-    );
+    return stations.filter((s) => matchesStation(s, term));
   }, [stations, searchTerm, useLocation, latitude, longitude, regionCode]);
 
-  const handleStationClick = useCallback(
-    (station: Station) => {
-      setFocusedStation(station);
-      setFocusNonce((n) => n + 1);
-      setTimeout(() => {
-        mapRowRef.current?.scrollIntoView({
-          behavior: getScrollBehavior(),
-          block: 'start',
-        });
-      }, 150);
+  const handleStationClick = useCallback((station: Station) => {
+    setFocusedStation(station);
+    setFocusNonce((n) => n + 1);
+    if (scrollTimerRef.current) {
+      clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null;
+      mapRowRef.current?.scrollIntoView({
+        behavior: getScrollBehavior(),
+        block: 'start',
+      });
+    }, 150);
+  }, []);
+
+  const handleRegionChange = useCallback(
+    (code: string) => {
+      debouncedFilter.cancel();
+      const cached = code ? getCachedStations(code) : null;
+      setRegionCode(code);
+      setStations(cached ?? []);
+      setLoading(Boolean(code) && !cached);
+      setError('');
+      setUseLocation(false);
+      setLocationRequested(false);
+      setInputValue('');
+      setSearchTerm('');
+      setFocusedStation(null);
+      clearError();
     },
-    [],
+    [debouncedFilter, clearError],
   );
+
+  const handleRetry = useCallback(() => {
+    if (!regionCode) return;
+    setError('');
+    setLoading(true);
+    setRetryToken((n) => n + 1);
+  }, [regionCode]);
 
   const handleLocationClick = useCallback(() => {
     if (!regionCode) return;
-    setUseLocation(true);
+    debouncedFilter.cancel();
+    setUseLocation(false);
     setInputValue('');
     setSearchTerm('');
+    setFocusedStation(null);
+    setError('');
+    setLocationRequested(true);
+    clearError();
     getCurrentLocation();
-  }, [regionCode, getCurrentLocation]);
+  }, [regionCode, debouncedFilter, clearError, getCurrentLocation]);
+
+  const clearSearch = useCallback(() => {
+    debouncedFilter.cancel();
+    setInputValue('');
+    setSearchTerm('');
+    setUseLocation(false);
+    setLocationRequested(false);
+    setFocusedStation(null);
+    setError('');
+    clearError();
+  }, [debouncedFilter, clearError]);
 
   const clearSelections = useCallback(() => {
     debouncedFilter.cancel();
     setRegionCode('');
     setStations([]);
+    setLoading(false);
     setInputValue('');
     setSearchTerm('');
     setUseLocation(false);
+    setLocationRequested(false);
     setFocusedStation(null);
+    setError('');
     clearError();
   }, [clearError, debouncedFilter]);
 
@@ -184,22 +300,21 @@ export default function Home(): JSX.Element {
   const handleInputChange = useCallback(
     (value: string) => {
       setInputValue(value);
+      setLocationRequested(false);
       debouncedFilter(value);
+      setError('');
       clearError();
-      setTimeout(() => {
-        mapRowRef.current?.scrollIntoView({
-          behavior: getScrollBehavior(),
-          block: 'start',
-        });
-      }, 150);
     },
     [debouncedFilter, clearError],
   );
 
-  const handleFuelChange = useCallback((key: string) => {
-    setSelectedFuel(key as keyof Station);
-    clearError();
-  }, [clearError]);
+  const handleFuelChange = useCallback(
+    (key: string) => {
+      setSelectedFuel(key as keyof Station);
+      clearError();
+    },
+    [clearError],
+  );
 
   const filteredCenter = useMemo<[number, number] | null>(() => {
     if (filteredStations.length === 0) return null;
@@ -215,29 +330,34 @@ export default function Home(): JSX.Element {
     return [avgLat, avgLon];
   }, [filteredStations]);
 
+  const hasCoordinates = latitude !== null && longitude !== null;
+
   const mapCenter = useMemo<[number, number]>(
     () =>
-      useLocation && latitude && longitude
+      useLocation && hasCoordinates
         ? [latitude, longitude]
         : filteredCenter ??
           (regionCode && REGION_CENTERS[regionCode]
             ? REGION_CENTERS[regionCode]
             : [40.4168, -3.7038]),
-    [useLocation, latitude, longitude, filteredCenter, regionCode],
+    [
+      useLocation,
+      hasCoordinates,
+      latitude,
+      longitude,
+      filteredCenter,
+      regionCode,
+    ],
   );
 
   const zoom = useMemo(() => {
-    if (useLocation && latitude && longitude) return 12;
+    if (useLocation && hasCoordinates) return 12;
     if (searchTerm) return 10;
     if (regionCode && REGION_CENTERS[regionCode]) return 7;
     return 6;
-  }, [useLocation, latitude, longitude, searchTerm, regionCode]);
+  }, [useLocation, hasCoordinates, searchTerm, regionCode]);
 
-  const showDistance = !!(useLocation && latitude && longitude);
-
-  const [selectedFuel, setSelectedFuel] = useState<keyof Station>(
-    FUEL_TYPES[0].key,
-  );
+  const showDistance = !!(useLocation && hasCoordinates);
 
   const averagePrice = useMemo(
     () => getAveragePrice(filteredStations, selectedFuel),
@@ -249,25 +369,48 @@ export default function Home(): JSX.Element {
     [selectedFuel],
   );
 
+  const hasSearch = normalizeSearchText(searchTerm).length > 0;
+  const showEmptyState =
+    !!regionCode && !loading && !error && filteredStations.length === 0;
+
+  let emptyMessage = 'No hay gasolineras disponibles en esta comunidad.';
+  let emptyActionLabel: string | null = null;
+  if (useLocation) {
+    emptyMessage = 'No hay gasolineras en un radio de 3 km de tu ubicación.';
+    emptyActionLabel = 'Ver todas las gasolineras';
+  } else if (hasSearch) {
+    emptyMessage = `No se encontraron gasolineras para «${inputValue.trim()}».`;
+    emptyActionLabel = 'Limpiar búsqueda';
+  }
+
   return (
     <main id="main-content">
       {(error || locationError) && (
-        <p className={styles.error} role="alert">
-          {error || locationError}
-        </p>
+        <div className={styles.error} role="alert">
+          <span>{error || locationError}</span>
+          {error && regionCode && (
+            <button
+              type="button"
+              className={styles.retryButton}
+              onClick={handleRetry}
+            >
+              Reintentar
+            </button>
+          )}
+        </div>
       )}
 
-      <div className={styles.mapRow} ref={mapRowRef}>
+      <div className={styles.mapRow} ref={mapRowRef} aria-busy={loading}>
         <nav
           className={styles.listHeader}
           aria-label="Filtros de búsqueda"
           ref={headerRef}
         >
-          <Select regionCode={regionCode} setRegionCode={setRegionCode} />
+          <Select regionCode={regionCode} setRegionCode={handleRegionChange} />
           <LocationButton
             onClick={handleLocationClick}
             loading={locationLoading}
-            disabled={!regionCode || (useLocation && !latitude && !longitude)}
+            disabled={!regionCode}
           />
           {!useLocation && (
             <InputField
@@ -284,6 +427,13 @@ export default function Home(): JSX.Element {
           />
           <ClearButton clearSelections={clearSelections} />
         </nav>
+
+        {loading && (
+          <div className={styles.loading} role="status" aria-live="polite">
+            <span className={styles.loadingDot} aria-hidden="true" />
+            Cargando gasolineras…
+          </div>
+        )}
 
         <GasStationsMap
           stations={filteredStations}
@@ -306,6 +456,20 @@ export default function Home(): JSX.Element {
           favorites={favorites}
           onToggleFavorite={handleToggleFavorite}
         />
+        {showEmptyState && (
+          <div className={styles.emptyState} role="status">
+            <p>{emptyMessage}</p>
+            {emptyActionLabel && (
+              <button
+                type="button"
+                className={styles.emptyAction}
+                onClick={clearSearch}
+              >
+                {emptyActionLabel}
+              </button>
+            )}
+          </div>
+        )}
         {!loading && filteredStations.length > 0 && (
           <LocationInfo
             count={filteredStations.length}

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import styles from './StationList.module.css';
 import type { Station } from '../../types/station';
 import { isStationOpen } from '../../utils/stationHours';
-import { sanitizeHtml } from '../../utils/sanitizeHtml';
+import { splitSchedule } from '../../utils/formatSchedule';
 
 interface StationListProps {
   stations: Station[];
@@ -114,21 +114,12 @@ export function StationList({
             const price = station[selectedFuel as keyof Station];
             const priceNum = parseFloat(String(price ?? '').replace(',', '.'));
             const delay = Math.min(index * 0.03, MAX_ANIMATION_DELAY);
+            const isFavorite = favorites.includes(station.IDEESS);
 
             return (
               <motion.div
                 className={styles.item}
                 key={station.IDEESS}
-                onClick={() => onStationClick(station)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onStationClick(station);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-                aria-label={`Ver ${station.Rótulo} en el mapa`}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay, duration: 0.2 }}
@@ -136,15 +127,10 @@ export function StationList({
                 whileTap={{ scale: 0.97 }}
               >
                 <button
-                  className={`${styles.heart} ${favorites.includes(station.IDEESS) ? styles.heartFilled : styles.heartOutline}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleFavorite(station.IDEESS);
-                  }}
+                  className={`${styles.heart} ${isFavorite ? styles.heartFilled : styles.heartOutline}`}
+                  onClick={() => onToggleFavorite(station.IDEESS)}
                   aria-label={
-                    favorites.includes(station.IDEESS)
-                      ? 'Quitar de favoritas'
-                      : 'Marcar como favorita'
+                    isFavorite ? 'Quitar de favoritas' : 'Marcar como favorita'
                   }
                   type="button"
                 >
@@ -155,32 +141,34 @@ export function StationList({
                     fill="currentColor"
                     xmlns="http://www.w3.org/2000/svg"
                   >
-                    {favorites.includes(station.IDEESS) ? (
+                    {isFavorite ? (
                       <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                     ) : (
                       <path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z" />
                     )}
                   </svg>
                 </button>
-                <div className={styles.name}>
-                  {station.Rótulo}
-                  {isOpen === false && (
-                    <span className={styles.closed}>Cerrada</span>
+                <button
+                  type="button"
+                  className={styles.itemMain}
+                  onClick={() => onStationClick(station)}
+                  aria-label={`Ver ${station.Rótulo} en el mapa`}
+                >
+                  <span className={styles.name}>
+                    {station.Rótulo}
+                    {isOpen === false && (
+                      <span className={styles.closed}>Cerrada</span>
+                    )}
+                  </span>
+                  <span className={styles.horario}>
+                    {splitSchedule(station.Horario).join(' ')}
+                  </span>
+                  {!isNaN(priceNum) ? (
+                    <span className={styles.price}>{price}€</span>
+                  ) : (
+                    <span className={styles.noPrice}>N/D</span>
                   )}
-                </div>
-                <span
-                  className={styles.horario}
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeHtml(
-                      station.Horario.replace(';', ' '),
-                    ),
-                  }}
-                />
-                {!isNaN(priceNum) ? (
-                  <span className={styles.price}>{price}€</span>
-                ) : (
-                  <span className={styles.noPrice}>N/D</span>
-                )}
+                </button>
               </motion.div>
             );
           })}

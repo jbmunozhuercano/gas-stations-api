@@ -76,3 +76,36 @@ describe('StationCard', () => {
     expect(screen.getByText('Cerrada')).toBeDefined();
   });
 });
+
+describe('StationCard schedule and Google Maps link', () => {
+  it('renders schedule lines and accented fuel labels', () => {
+    const station: Station = {
+      ...mockStation,
+      Horario: 'L-V: 07:00-21:00; S: 09:00-14:00',
+    };
+    render(<StationCard station={station} />);
+
+    expect(screen.getByText(/L-V: 07:00-21:00/)).toBeInTheDocument();
+    expect(screen.getByText(/S: 09:00-14:00/)).toBeInTheDocument();
+    expect(screen.getByText('Gasóleo A')).toBeInTheDocument();
+    expect(screen.getByText('Gasóleo Prem.')).toBeInTheDocument();
+  });
+
+  it('keeps the Google Maps link enabled when the station is closed', () => {
+    const closedStation: Station = {
+      ...mockStation,
+      Horario: 'L-V: 02:00-04:00',
+    };
+    render(<StationCard station={closedStation} />);
+
+    const link = screen.getByRole('link', {
+      name: 'Abrir Station A en Google Maps',
+    });
+    expect(link).toHaveAttribute(
+      'href',
+      'https://www.google.es/maps/place/40.4168,-3.7038',
+    );
+    expect(link).not.toHaveAttribute('aria-disabled');
+    expect(link).not.toHaveAttribute('tabindex', '-1');
+  });
+});
