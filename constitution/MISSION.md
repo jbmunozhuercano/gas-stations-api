@@ -12,12 +12,14 @@ Fuel prices in Spain vary significantly between stations and regions. Drivers la
 
 A single-page application that:
 
-- Fetches daily fuel prices from the official government REST API
-- Displays all gas stations on an interactive Leaflet map
-- Color-codes markers by price (green = below average, yellow = average, red = above average, gray = closed)
-- Filters by autonomous community and municipality
-- Shows open/closed status based on parsing the `Horario` field
-- Centers on user GPS location for nearby station discovery
+- Fetches daily fuel prices directly from the official government REST API (`energia.serviciosmin.gob.es`) in the browser
+- Lazy-loads an interactive Leaflet map only after a community is selected (local marker assets, OpenStreetMap attribution, viewport-based marker rendering)
+- Color-codes markers by price (green = below community average, yellow = average, red = above average, gray = closed); stations with unknown schedule keep their price color
+- Filters by autonomous community and municipality, with accent-insensitive search across municipality, brand (`Rótulo`) and postal code
+- Shows open/closed status based on parsing the `Horario` field in `Europe/Madrid`, including schedules crossing midnight
+- Centers on user GPS location, finds nearby stations within 3 km and sorts/filters by distance
+- Marks favorite stations in the list and map popup, persisted in `localStorage`
+- Keeps filter controls usable on mobile when the virtual keyboard is open
 
 ## Target Users
 
@@ -27,14 +29,18 @@ A single-page application that:
 
 ## Constraints
 
-- All data is sourced from `sedeaplicaciones.minetur.gob.es` (previous day only)
+- All data is sourced from the official ministry API (`energia.serviciosmin.gob.es`); the API only responds to Spanish IPs, so requests must come from the browser (never a Vercel/server proxy)
+- The ministry API returns numbers (coordinates and prices) with comma decimal separators; these must be normalized before parsing
 - UI is in Spanish (`lang="es"`)
 - No authentication required — fully public
-- No backend database — all data fetched at runtime from the government API
+- No backend, database or API routes — all data fetched at runtime from the government API
 - Deployed on Vercel with zero-config
+- Supports mobile, tablet and desktop viewports; accessibility and reduced-motion preferences are part of the baseline
 
 ## Success Criteria
 
 - Users can find the cheapest station within their area in under 30 seconds
-- Map loads and displays markers within acceptable performance thresholds
-- Application works on mobile, tablet, and desktop viewports
+- Initial load does not fetch Leaflet/map tiles before a community is selected; route `/` First Load JS stays around 540 kB (uncompressed, `route-bundle-stats.json`) at v2.6.1
+- Map interaction remains responsive with large communities (marker count limited to the viewport; ~87 mounted markers at zoom 11 over Andalucía)
+- Application works on mobile, tablet, and desktop viewports, including keyboard navigation and screen-reader labels
+- Tests, lint and production build pass before merge
