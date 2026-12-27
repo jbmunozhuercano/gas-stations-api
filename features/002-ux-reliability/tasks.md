@@ -1,5 +1,7 @@
 # Tasks: UX y fiabilidad de búsqueda
 
+> Estado: todas las tareas completadas y mergeadas en `main` (v2.6.0). La verificación conjunta 002+003 en `main` (v2.6.1) fue 20 archivos / 126 tests, lint 0 errores y build correcto.
+
 ## Task 1: Utilidades de búsqueda, horario y caché
 **Files:** `app/utils/search.ts`, `app/utils/formatSchedule.ts`, `app/utils/stationCache.ts`, `app/utils/communities.ts` + tests en `app/utils/__tests__/`.
 

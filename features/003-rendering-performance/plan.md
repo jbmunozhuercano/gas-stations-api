@@ -1,70 +1,77 @@
 # Plan: Rendimiento de renderizado y mapa
 
+## Estado
+
+Implementado, mergeado y publicado en `main` mediante PR #39 (release v2.6.1; merge `ef1a217`, commits de feature `9dd9018`). Incluye la corrección complementaria de teclado móvil (REQ-009). Resultados de verificación detallados en `spec.md` → «Verificación».
+
 ## Dependencia
 
-Implementar sobre la rama/PR del bloque `002-ux-reliability` (o rebasar sobre `main` una vez mergeado). Los archivos compartidos (`app/page.tsx`, `StationList`, `StationCard`, `GasStationsMap`) parten del estado dejado por 002.
+Implementado sobre `main` con el bloque `002-ux-reliability` ya mergeado (`63dd699`, v2.6.0). Los archivos compartidos (`app/page.tsx`, `StationList`, `StationCard`, `GasStationsMap`) parten del estado dejado por 002.
 
 ## Architecture
 
 ### 1. Reloj, horarios y datos enriquecidos (R1, R7)
 
 - `app/utils/stationHours.ts`
-  - Cachear a nivel de módulo un `Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })` y extraer partes con `formatToParts` (día de semana + minutos).
-  - `isStationOpen(horario, now = new Date())`: parsear `Horario` una sola vez usando `Map<string, ParsedSchedule | null>` como caché; conservar manejo de `24h`, rangos de días, múltiples tramos y cruce de medianoche.
-  - Exportar helpers puros para test (p. ej. `getMadridDayAndMinutes(now)`), sin exponer la caché innecesariamente.
-- `app/utils/stationView.ts` (nuevo)
-  - Tipo `StationView` con `station`, `lat`, `lon`, `latLng`, `priceValue` (según `priceKey`), `isOpen`, `isFavorite`.
-  - Función pura `buildStationViews(stations, { priceKey, favorites, now })` que parsea una vez coordenadas/precios, usa `Set` para favoritos y llama a `isStationOpen` con la misma fecha.
-  - La página calcula `stationViews` con `useMemo` dependiendo de `stations`, `selectedFuel`, `favorites` y un `nowMinute` (o `now` actualizado por tick de 60 s si se desea refresco automático); mapa y lista consumen la misma estructura.
+  - `Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })` cacheado a nivel de módulo; las partes se extraen con `formatToParts`.
+  - `isStationOpen(horario, now = new Date())` cachea el horario parseado en `Map<string, ParsedSchedule | null>`; conserva `24h`, rangos de días, múltiples tramos y cruce de medianoche.
+  - Helpers puros exportados para tests (`getMadridDayAndMinutes`).
+- `app/utils/stationView.ts`
+  - `StationView` contiene `station`, `lat`, `lon`, `latLng`, `priceValue`, `priceText`, `isOpen`, `isFavorite`.
+  - `buildStationViews(stations, { priceKey, favorites, now })` parsea coordenadas/precios, crea un `Set` para favoritos y calcula `isOpen` con la misma fecha.
+  - La página mantiene `referenceNow` con un tick de 60 s y calcula `stationViews` con `useMemo` dependiente de `filteredStations`, `selectedFuel`, `favorites` y `referenceNow`.
 - `app/utils/distance.ts`
-  - Prefiltro por bounding box: `latDelta = radiusKm / 111`, `lonDelta = radiusKm / (111 * cos(lat))` (con guardas para polos); después Haversine y orden.
-  - Tests con coordenadas inválidas, estaciones fuera de caja y misma distancia/orden.
+  - Prefiltro por bounding box (`latDelta = radiusKm / 111`, `lonDelta = radiusKm / (111 * |cos(lat)|)` con protección para polos); después Haversine y orden por distancia. Ignora coordenadas inválidas.
 
 ### 2. Memoización y marcadores (R2)
 
-- `app/page.tsx`: estabilizar callbacks con `useCallback`; pasar a mapa/lista datos ya derivados y `onToggleFavorite` estable.
+- `app/page.tsx`: callbacks estables con `useCallback` (`handleStationClick`, `handleRegionChange`, `handleRetry`, `handleLocationClick`, `clearSearch`, `clearSelections`, `handleToggleFavorite`, `handleInputChange`, `handleFuelChange`); `stationViews` derivadas una vez por cambio de datos/combustible/favoritos/reloj.
 - `app/components/GasStationsMap/index.tsx`
-  - Envolver el export en `memo`.
-  - Extraer `StationMarker = memo(...)` con props primitivas (`lat`, `lon`, `icon`, `station`, `isFavorite`, `showDistance`, `registerMarker`, `onToggleFavorite`). Crear `position={[lat, lon]}` dentro del hijo o memoizarlo; `ref` estable mediante callback registrado por `IDEESS` (usar `useCallback` dentro del hijo).
-  - Iconos como singletons de módulo (`L.Icon`/`L.divIcon`), nunca recreados por render.
-  - `StationCard` envuelto en `memo` y recibiendo `isFavorite` booleano, no el array completo.
-  - Evitar `setTimeout` sin limpieza en `MapController` (abrir popup tras `moveend`/timer con cleanup).
-- `app/components/StationList/index.tsx`: `memo`; separar item en componente memoizado (`StationListItem`) con `isFavorite` booleano y callbacks estables.
+  - Export envuelto en `memo`.
+  - `StationMarker = memo(...)` con props primitivas/estables (`station`, `lat`, `lon`, `icon`, `isOpen`, `isFavorite`, `showDistance`, `onToggleFavorite`, `registerMarker`); `position` memoizado en el hijo y `ref` con `useCallback` que registra/desregistra en `markerRefs` por `IDEESS`.
+  - Iconos como singletons de módulo (`greenIcon`, `yellowIcon`, `redIcon`, `greyIcon`), nunca recreados por render.
+  - `StationCard` envuelto en `memo`, con `isFavorite` booleano y `isOpen` opcional para evitar recalcular apertura en el popup.
+- `app/components/StationList/index.tsx`: `memo` en `StationList` y `StationListItem`; `isFavorite` booleano; comparator usa `priceValue` ya parseado; callbacks `onStationClick`/`onToggleFavorite` estables.
 
 ### 3. Filtrado por viewport (R3)
 
-- Extraer lógica pura a `app/utils/mapViewport.ts`: `isWithinBounds(coords, bounds, margin?)` y `getStationsInBounds(views, bounds)` testables sin Leaflet.
-- Dentro de `MapContainer`, un componente hijo (`MapViewportObserver`) usa `useMap()` + `useMapEvents({ moveend, zoomend })` para publicar `bounds` al estado de `GasStationsMap` (inicializar con `map.getBounds()` en efecto). Renderizar solo `views` filtradas por bounds más `focusedStation` si está fuera.
-- Al enfocar una estación: `MapController` hace `flyTo`, y al terminar el movimiento (o con margen) se actualizan bounds y se abre el popup de su marcador.
-- Medir con una CCAA grande (p. ej. Andalucía/Cataluña): contar marcadores en React DevTools/DOM y anotar antes/después. Solo si el coste sigue siendo alto, evaluar `leaflet.markercluster` (comprobar compatibilidad React 19/react-leaflet 5 y tamaño de bundle) o agrupación propia por zoom; no añadirlo por defecto.
+- `app/utils/mapViewport.ts`: helpers puros `getStationsInBounds`, `isWithinBounds`, `getFramingTarget`, `getMarkerColor` y tipos `ViewportBounds`, `MarkerColor`, `FramingTarget`.
+- `MapViewportObserver` (dentro de `MapContainer`) publica bounds con `map.getBounds()` al montar y en `moveend`/`zoomend` mediante `useMapEvents`.
+- `GasStationsMap` filtra `stationViews` con `getStationsInBounds(stations, viewportBounds, 0.02)`; las estaciones sin precio/coordenadas válidas no se renderizan. Si `focusedView` queda fuera de bounds se añade explícitamente a `visibleStations`.
+- `MapViewport` calcula el encuadre con `getFramingTarget` y solo reacciona a `viewKey` (`regionCode|search/location|número:primerIDEESS:últimoIDEESS`): `fitBounds(..., { padding: [40, 40], maxZoom: 14 })` para varias estaciones, `setView(coord, 14)` para una, o centro/zoom de respaldo. No reencuadra por combustible, favoritos ni foco.
+- `MapController` hace `flyTo([lat, lon], 16, { duration: 0.5 })` y abre el popup en `moveend` o con fallback de 700 ms usando `markerRefs`; limpia listeners, timeout y callbacks al desmontar.
+- No se añade clustering: la medición muestra reducción suficiente al hacer zoom (ver `spec.md`).
 
 ### 4. Lista larga sin `motion` (R6)
 
-- `StationList`: eliminar imports de `motion/react` y elementos `motion`/`AnimatePresence`.
-- Estado `visibleLimit` (inicial 50, incremento 50) para resultados de búsqueda/ubicación; botón «Ver más gasolineras (N restantes)» con `type="button"` y anuncio accesible. Mantener panel de favoritos de escritorio; si crece demasiado, aplicar el mismo límite.
-- Animaciones con CSS: transición de opacidad/transform en `.item` y hover, bajo `@media (prefers-reduced-motion: reduce)` desactivadas.
-- `.item { content-visibility: auto; contain-intrinsic-size: ...; }` como mejora progresiva.
-- Al cambiar búsqueda/ubicación, resetear `visibleLimit` a 50.
+- `StationList`: estado `visibleLimit` inicial 50 e incremento 50; botón `type="button"` «Ver más gasolineras (N restantes)»; reset a 50 al cambiar `searchTerm`, `useLocation` o `resetKey` (región). El panel de favoritos de escritorio sin búsqueda usa el mismo límite.
+- Animaciones en CSS (`listIn`, `itemIn`, `bounceDown`) y hover/transición; desactivadas con `@media (prefers-reduced-motion: reduce)`.
+- `.item` usa `content-visibility: auto` y `contain-intrinsic-size: auto 58px`.
 
 ### 5. Dependencias e iconos (R8)
 
-- `LocationButton`, `ClearButton`, `Prefooter`: reemplazar `FontAwesomeIcon` por SVG inline con `aria-hidden="true"` y tamaños/colores actuales (conservar textos y layout).
-- `lodash/debounce`: implementar `app/hooks/useDebouncedCallback.ts` (o `app/utils/debounce.ts`) con `setTimeout`/`clearTimeout` y `.cancel()` en cleanup; mantener los 300 ms y la cancelación al limpiar selecciones. Añadir tests con fake timers.
-- Verificar con `rg` que no quedan usos de `@fortawesome/`, `lodash` ni `motion`.
-- Retirar de `package.json` con `npm uninstall @fortawesome/fontawesome-svg-core @fortawesome/free-solid-svg-icons @fortawesome/react-fontawesome lodash motion` y `npm uninstall -D @types/lodash` (actualizar lockfile). Mantener `package-lock.json` coherente.
+- `LocationButton`, `ClearButton` y `Prefooter`: SVG inline con `aria-hidden="true"` y `focusable="false"`, conservando tamaños/colores y textos.
+- `app/hooks/useDebouncedCallback.ts`: debounce con `setTimeout`/`clearTimeout`, API `{ run, cancel }`, cleanup al desmontar; `page.tsx` lo usa con 300 ms y cancela al limpiar/cambiar selecciones.
+- Dependencias eliminadas con `npm uninstall`: `@fortawesome/fontawesome-svg-core`, `@fortawesome/free-solid-svg-icons`, `@fortawesome/react-fontawesome`, `lodash`, `motion` y `@types/lodash`. Sin imports restantes en `app/`.
 
 ### 6. Mapa accesible y assets locales (U6)
 
-- Copiar iconos de Leaflet (`marker-icon.png`, `marker-icon-2x.png`, `marker-shadow.png`) a `public/leaflet/` desde `node_modules/leaflet/dist/images/` o usar `divIcon` con SVG inline para los cuatro colores (verde/amarillo/rojo/gris). Mantener `delete (L.Icon.Default.prototype as any)._getIconUrl` y configurar `L.Icon.Default.mergeOptions` con rutas locales (`/leaflet/...`).
-- `TileLayer` con `attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'`.
-- `Marker`: añadir `title` y `alt` descriptivos (rótulo + municipio); comprobar que Leaflet los renderiza en el icono.
-- `MapViewport` (sustituye a `MapUpdater`): calcular `L.latLngBounds` de las coordenadas válidas; al cambiar CCAA/búsqueda hacer `map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 })`; con una sola estación `setView(coord, 14)`; sin coordenadas usar centro de región/fallback. Depender de una clave de vista (región + término de búsqueda + ubicación), no de favoritos/combustible/foco. Evitar `setView` redundante si los bounds no cambian.
-- Mantener `GasStationsMap` con `dynamic(..., { ssr: false })` y el fix de iconos.
+- `public/leaflet/` contiene `marker-{green,yellow,red,grey}.svg`, `marker-icon.png`, `marker-icon-2x.png` y `marker-shadow.png`; `L.Icon.Default.mergeOptions` apunta a rutas locales y se conserva `delete (L.Icon.Default.prototype as any)._getIconUrl`.
+- `TileLayer` usa `attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'`.
+- `StationMarker` añade `title` y `alt` con `${Rótulo} - ${Municipio}`.
+- `GasStationsMap` sigue cargándose con `next/dynamic(..., { ssr: false })`.
 
 ### 7. Carga diferida del mapa (R5)
 
-- En `page.tsx`, renderizar `GasStationsMap` solo si `regionCode` está seleccionado (o hay datos que mostrar); antes mostrar el placeholder existente o un estado informativo con las mismas dimensiones para evitar CLS.
-- Verificar que el chunk de Leaflet no se solicita en la carga inicial sin CCAA (DevTools Network/`next build` First Load JS) y que el foco/lista siguen funcionando.
+- `page.tsx` importa `GasStationsMap` con `dynamic` (`ssr: false`) y muestra `mapPlaceholder` con texto hasta que exista región seleccionada (`showMap = Boolean(regionCode)`); antes del montaje no se solicita el chunk de Leaflet ni tiles.
+- Placeholder con las mismas dimensiones para evitar CLS.
+
+### 8. Teclado móvil (REQ-009)
+
+- `app/hooks/useKeyboardInset.ts`: `getKeyboardInset(viewport, innerHeight)` comprueba input de texto enfocado y escala, calcula `innerHeight - viewport.height - viewport.offsetTop` (umbral 80 px) y escribe `--keyboard-inset` en el elemento objetivo mediante `requestAnimationFrame`.
+- `page.tsx` aplica el hook a `headerRef`; `app/page.module.css` usa `bottom: var(--keyboard-inset, 0px)` en la barra fija móvil.
+- `app/layout.tsx` exporta `viewport = { interactiveWidget: 'resizes-content' }`.
+- Listeners de `visualViewport`, `focusin`/`focusout`, `ResizeObserver` del header y limpieza de frame/listeners al desmontar.
 
 ## Files to Modify
 
@@ -73,24 +80,23 @@ Implementar sobre la rama/PR del bloque `002-ux-reliability` (o rebasar sobre `m
 | `app/utils/stationHours.ts` + tests | Reloj cacheado, parse cacheado, `now` opcional |
 | `app/utils/stationView.ts` (new) + tests | Derivación única de coordenadas/precio/open/favorito |
 | `app/utils/distance.ts` + tests | Bounding box y robustez |
-| `app/utils/mapViewport.ts` (new) + tests | Filtrado por bounds y helpers de encuadre |
-| `app/hooks/useDebouncedCallback.ts` (new) + tests | Sustituir lodash/debounce |
-| `app/components/GasStationsMap/*` | memo, marcadores memo, viewport, fitBounds, atribución, assets locales, a11y |
-| `app/components/StationList/*` + tests | memo, límite + «Ver más», quitar motion, CSS |
-| `app/components/StationCard/index.tsx` | memo, `isFavorite` booleano, sin cambios funcionales de 002 |
+| `app/utils/mapViewport.ts` (new) + tests | Filtrado por bounds y helpers de encuadre/color |
+| `app/hooks/useDebouncedCallback.ts` (new) + tests | Sustituir `lodash/debounce` |
+| `app/hooks/useKeyboardInset.ts` (new) + tests | Inset de teclado móvil |
+| `app/components/GasStationsMap/index.tsx` | memo, marcadores memo, viewport, fitBounds, atribución, assets locales, a11y, limpieza de timers |
+| `app/components/StationList/index.tsx`, `StationList.module.css`, tests | memo, límite + «Ver más», quitar motion, CSS |
+| `app/components/StationCard/index.tsx` | memo, `isFavorite` booleano, `isOpen` opcional |
 | `app/components/LocationButton/index.tsx` | SVG inline |
 | `app/components/ClearButton/index.tsx` | SVG inline |
 | `app/components/Prefooter/index.tsx` | SVG inline |
-| `app/page.tsx` | stationViews, callbacks estables, debounce propio, montaje diferido del mapa |
-| `app/layout.tsx` / `next.config.ts` | Solo si hace falta preload/optimización de assets locales |
-| `public/leaflet/*` o SVG en componentes | Assets de marcadores locales |
+| `app/page.tsx`, `app/page.module.css`, `app/layout.tsx` | stationViews, callbacks estables, debounce propio, montaje diferido del mapa, viewport/teclado |
+| `public/leaflet/*` | Assets locales de marcadores |
 | `package.json`, `package-lock.json` | Quitar FontAwesome, lodash, motion y tipos |
-| `app/page.module.css`, `StationList.module.css`, `GasStationsMap.module.css` | Placeholder/animaciones CSS/reduced-motion |
 
 ## Testing Strategy
 
-- **Unitarias puras**: `stationHours` con fechas fijas (invierno/verano, `L-D`, cruce de medianoche, `24h`, horario inválido/vacío); `distance` bounding box; `mapViewport` bounds/margen; `stationView` parseo único y favoritos; debounce con fake timers.
-- **Componentes**: `StationList` límite inicial/Ver más, favoritos, orden, accesibilidad de botones; `GasStationsMap` con `react-leaflet`/Leaflet mockeados o helpers extraídos (selección de icono/color, encuadre, atribución, título/alt) para evitar depender de DOM de Leaflet en jsdom.
-- **Regresión**: tests de 001 y 002 siguen pasando.
-- **Rendimiento**: registrar antes/después con una CCAA grande (marcadores montados, tiempo de respuesta al teclear/seleccionar, tamaño First Load JS de `npm run build`). Comprobar que el chunk de Leaflet no carga antes de seleccionar CCAA.
-- **Comandos**: `npm test -- --run`, `npm run lint`, `npm run build`; `npm ls motion lodash @fortawesome/react-fontawesome` sin resultados.
+- **Unitarias puras:** `stationHours` con fechas fijas (invierno/verano, `L-D`, cruce de medianoche, `24h`, horario inválido/vacío); `distance` bounding box; `mapViewport` bounds/margen/color/encuadre; `stationView` parseo y favoritos; `useDebouncedCallback` con fake timers; `useKeyboardInset` con `visualViewport` simulado.
+- **Componentes:** `StationList` límite inicial/Ver más/reset, favoritos, orden, accesibilidad; `StationCard` horario, enlaces y corazón; `page.test.tsx` integración de estados y fetch. No hay test de componente `GasStationsMap` en jsdom; sus helpers puros sí están cubiertos.
+- **Regresión:** tests de 001 y 002 siguen pasando.
+- **Rendimiento:** comparar `origin/main` (`63dd699`) y rama (`9dd9018`) con `next build` (`route-bundle-stats.json`), contar marcadores en navegador headless con Andalucía/zoom 11 y validar teclado móvil simulado.
+- **Comandos:** `npm test -- --run`, `npm run lint`, `npm run build`; `npm ls motion lodash @fortawesome/react-fontawesome --depth=0` sin resultados.

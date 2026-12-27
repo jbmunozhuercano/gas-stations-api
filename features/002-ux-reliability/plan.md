@@ -1,5 +1,9 @@
 # Plan: UX y fiabilidad de búsqueda
 
+## Estado
+
+Implementado y mergeado en `main` (v2.6.0). Este documento conserva el diseño original de 002; 003 sustituyó FontAwesome, `motion` y el debounce de lodash, añadió vista de favoritos en escritorio, límite de lista y carga diferida/optimizada del mapa.
+
 ## Architecture
 
 ### Utilidades nuevas

@@ -1,53 +1,74 @@
 # Roadmap
 
-## Current State (v2.4.2)
+## Current State (v2.6.1)
 
-Stable production application with:
+Stable production SPA with:
 
-- Full map visualization with price-colored markers
-- Region and municipality filtering
-- GPS geolocation centering
-- Opening hours detection (open/closed status)
+- Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute in-memory cache per community
+- Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states
+- GPS geolocation, 3 km nearby-station filtering and distance sorting
+- Opening hours detection in `Europe/Madrid`, including schedules crossing midnight
+- Favorite stations persisted in `localStorage`, shown in the list and map popup, sorted first
+- Desktop favorites-only panel when no search/location filter is active
+- Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection), local marker assets, OpenStreetMap attribution, accessible marker titles
+- Viewport-based marker rendering, `fitBounds` framing and focus/popup handling
+- 50-station initial list limit with accessible «Ver más», CSS animations only (`prefers-reduced-motion` respected)
+- Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
+- Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
-- Station list sorted by price (desktop)
-- Motion animations for UI transitions
-- Vitest test suite with coverage
+- Vitest + React Testing Library suite (~126 tests) with coverage tooling
+
+Delivered SDD features:
+
+- `001-favorite-gas-station` — implemented in v2.5.0 and extended (popup heart, desktop panel)
+- `002-ux-reliability` — implemented and merged in v2.6.0
+- `003-rendering-performance` — implemented, merged via PR #39 and released in v2.6.1
 
 ## Phase 1: Quality & Reliability
 
 - [ ] Increase test coverage to 80%+
-- [ ] Add integration tests for API routes
+- [x] Unit and component test suite for utilities and key components (Vitest + RTL)
 - [ ] Add E2E tests for critical user flows
 - [ ] Implement error boundary for map component
+- [x] Loading, empty and error-with-retry states for data fetching and map placeholder
 - [ ] Add loading skeletons for better UX during data fetch
 
 ## Phase 2: Enhanced Filtering
 
 - [ ] Filter by fuel type price range
-- [ ] Sort stations by distance from GPS location
+- [x] Filter nearby stations within 3 km from GPS location and sort by distance
 - [ ] Save preferred fuel type in localStorage
-- [ ]Remember last selected region
+- [ ] Remember last selected region
 
 ## Phase 3: Offline & Performance
 
 - [ ] Service worker for offline map tiles
-- [ ] Cache API responses in localStorage (TTL: 24h)
-- [ ] Lazy-load station list on scroll
-- [ ] Optimize bundle size (dynamic imports for Leaflet)
+- [ ] Persist API responses in localStorage (current cache is in-memory, 10 min)
+- [x] Incremental station list rendering with 50-item limit / «Ver más»
+- [x] Optimize bundle size and lazy-load Leaflet map (dynamic import, local assets)
+- [x] Render only viewport markers (including lazy focus handling)
 
 ## Phase 4: Accessibility & i18n
 
-- [ ] WCAG 2.2 AA compliance audit
+- [ ] Full WCAG 2.2 AA compliance audit
 - [ ] Keyboard navigation for map markers
 - [ ] Screen reader announcements for filter changes
 - [ ] English language support
+- [x] Accessible list/card controls, marker labels/titles and reduced-motion support
+- [x] Mobile keyboard-aware filter bar
 
 ## Phase 5: Advanced Features
 
 - [ ] Price history charts (if API supports historical data)
-- [ ] Favorite stations (localStorage)
+- [x] Favorite stations persisted in localStorage
 - [ ] Share station via URL
 - [ ] PWA manifest for installability
+
+## Follow-ups (from 003)
+
+- [ ] Avoid rebuilding all `StationView` values when only favorites, fuel or the clock change (strict AC-2)
+- [ ] Verify far-station focus/popup and physical-device keyboard behavior
+- [ ] Resolve pre-existing overlap of Leaflet zoom controls with `.listHeader` on desktop
 
 ## Principles
 
@@ -55,3 +76,4 @@ Stable production application with:
 - Each feature must be spec'd before implementation
 - No breaking changes without version bump
 - Tests before merge
+- Browser fetches government API directly (geo-block; no server proxy)

@@ -1,17 +1,18 @@
 # Tasks: Favorite Gas Station
 
+> Estado: completado en v2.5.0; ampliado posteriormente con el corazón en el popup y el límite de lista de 003.
+
 ## Task 1: Create favorites utility module
 
 **Files:** `app/utils/favorites.ts` (new), `app/utils/__tests__/favorites.test.ts` (new)
 
-- Implement `getFavorites(): string[]`
-- Implement `toggleFavorite(ideess: string): string[]`
-- Implement `isFavorite(ideess: string): boolean`
-- Handle `typeof window === 'undefined'` guard for SSR
-- Handle corrupted localStorage JSON gracefully
-- Write unit tests for all three functions
+- [x] Implement `getFavorites(): string[]` with SSR guard and JSON/array/string validation
+- [x] Implement `toggleFavorite(ideess: string): string[]`
+- [x] Implement `isFavorite(ideess: string): boolean`
+- [x] Handle corrupted localStorage JSON gracefully
+- [x] Write unit tests for all three functions and invalid storage
 
-**Acceptance:** Tests pass, 100% coverage on favorites.ts
+**Acceptance:** Tests pass; all validation branches covered.
 
 ---
 
@@ -19,12 +20,12 @@
 
 **Files:** `app/page.tsx`
 
-- Import `getFavorites`, `toggleFavorite` from `app/utils/favorites`
-- Add `favorites` state with `useState<string[]>`, initialized lazily from `getFavorites()`
-- Create `handleToggleFavorite` callback that calls `toggleFavorite` and updates state
-- Pass `favorites` and `onToggleFavorite` to `StationList`
+- [x] Import `getFavorites`, `toggleFavorite` from `app/utils/favorites`
+- [x] Add `favorites` state with `useState<string[]>`, initialized from `getFavorites()` on mount
+- [x] Create stable `handleToggleFavorite` callback that calls `toggleFavorite` and updates state
+- [x] Pass `favorites`/`isFavorite` data and `onToggleFavorite` to `StationList` and map/`StationCard`
 
-**Acceptance:** Page compiles, favorites state updates on toggle
+**Acceptance:** Favorites state updates on toggle and popup card stays in sync.
 
 ---
 
@@ -32,37 +33,39 @@
 
 **Files:** `app/components/StationList/index.tsx`
 
-- Add `favorites: string[]` and `onToggleFavorite: (id: string) => void` to `StationListProps`
-- Modify `sortedStations` useMemo to sort favorites first, then by price within each group
-- Render heart SVG icon at the start of each station item
-- Heart click handler calls `onToggleFavorite(station.IDEESS)` with `e.stopPropagation()`
-- Heart aria-label toggles between "Marcar como favorita" and "Quitar de favoritas"
+- [x] Accept `onToggleFavorite` and `StationView[]` (favorites via `isFavorite` boolean from 003)
+- [x] Sort favorites first, then by `priceValue` within each group
+- [x] Render accessible heart button in each station item
+- [x] Desktop without search shows favorites-only panel; with search/location or mobile shows filtered list favorites-first
+- [x] Heart click does not trigger station focus; labels toggle between "Marcar como favorita" and "Quitar de favoritas"
 
-**Acceptance:** Favorites appear at top, heart toggles, click does not trigger station focus
+**Acceptance:** Favorites appear first, heart toggles, click does not trigger station focus.
 
 ---
 
-## Task 4: Style the heart icon
+## Task 4: Style the heart icon and popup heart
 
-**Files:** `app/components/StationList/StationList.module.css`
+**Files:** `app/components/StationList/StationList.module.css`, `app/components/StationCard/index.tsx`, `app/components/StationCard/StationCard.module.css`
 
-- Add `.heart` base styles: 18px, cursor pointer, flex-shrink 0, transition transform
-- Add `.heartFilled`: color `var(--color-3)`, fill solid
-- Add `.heartOutline`: color `var(--color-5)`, opacity 0.4, no fill
-- Add `.heart:hover`: transform scale(1.15)
-- Ensure heart aligns vertically with station name
+- [x] Add `.heart` styles: 28px list / 26px card, cursor pointer, flex-shrink 0, transition transform
+- [x] Add `.heartFilled`: color `var(--color-3)`, solid fill
+- [x] Add `.heartOutline`: color `var(--color-4)`, opacity 0.75
+- [x] Add hover scale 1.15; popup card preserves vertical transform
+- [x] Add heart to `StationCard` popup when `onToggleFavorite` is provided
 
-**Acceptance:** Heart matches DESIGN.md aesthetic, hover feedback visible
+**Acceptance:** Heart matches DESIGN.md aesthetic; hover feedback visible in list and popup.
 
 ---
 
 ## Task 5: Write integration tests
 
-**Files:** `app/components/StationList/__tests__/StationList.test.tsx` (extend existing or create)
+**Files:** `app/components/StationList/__tests__/StationList.test.tsx`, `app/components/StationCard/__tests__/StationCard.test.tsx`
 
-- Test: heart icon renders for each station
-- Test: clicking heart calls onToggleFavorite with correct IDEESS
-- Test: favorited stations appear before non-favorited in rendered list
-- Test: heart click does not trigger onStationClick
+- [x] Test: heart icon renders for each station
+- [x] Test: clicking heart calls `onToggleFavorite` with correct IDEESS
+- [x] Test: favorited stations appear before non-favorited in rendered list
+- [x] Test: heart click does not trigger `onStationClick`
+- [x] Test: corrupted storage, non-array/non-string entries
+- [x] Test: popup heart optional, filled/outline and toggle callback
 
-**Acceptance:** All tests pass
+**Acceptance:** All tests pass.
