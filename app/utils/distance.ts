@@ -49,26 +49,54 @@ export function filterStationsByDistance(
   userLon: number,
   radius: number = 3
 ) {
-  return stations
-    .map((station) => {
-      const stationLat = parseFloat(station.Latitud.replace(',', '.'));
-      const stationLon = parseFloat(
-        station['Longitud (WGS84)'].replace(',', '.')
-      );
+  if (!Number.isFinite(userLat) || !Number.isFinite(userLon)) return [];
 
-      if (isNaN(stationLat) || isNaN(stationLon)) return null;
+  const latDelta = radius / 111;
+  const cosLat = Math.cos(toRad(userLat));
+  const lonDelta =
+    Math.abs(cosLat) < 0.000001 ? 180 : radius / (111 * Math.abs(cosLat));
 
-      const distance = calculateDistance(
-        userLat,
-        userLon,
-        stationLat,
-        stationLon
-      );
+  const bounds = {
+    minLat: userLat - latDelta,
+    maxLat: userLat + latDelta,
+    minLon: userLon - lonDelta,
+    maxLon: userLon + lonDelta,
+  };
 
-      if (distance > radius) return null;
+  const matches: (Station & { distance: number })[] = [];
 
-      return { ...station, distance };
-    })
-    .filter((s) => s !== null)
-    .sort((a, b) => a!.distance - b!.distance);
+  for (const station of stations) {
+    const stationLat = parseFloat(
+      String(station.Latitud ?? '').replace(',', '.')
+    );
+    const stationLon = parseFloat(
+      String(station['Longitud (WGS84)'] ?? '').replace(',', '.')
+    );
+
+    if (!Number.isFinite(stationLat) || !Number.isFinite(stationLon)) {
+      continue;
+    }
+
+    if (
+      stationLat < bounds.minLat ||
+      stationLat > bounds.maxLat ||
+      stationLon < bounds.minLon ||
+      stationLon > bounds.maxLon
+    ) {
+      continue;
+    }
+
+    const distance = calculateDistance(
+      userLat,
+      userLon,
+      stationLat,
+      stationLon
+    );
+
+    if (distance > radius) continue;
+
+    matches.push({ ...station, distance });
+  }
+
+  return matches.sort((a, b) => a.distance - b.distance);
 }

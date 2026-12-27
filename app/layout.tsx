@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Smooch_Sans } from 'next/font/google';
 import './globals.css';
 import { Header } from './components/Header';
@@ -54,6 +54,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://gas-stations-api-hazel.vercel.app',
   },
+};
+
+export const viewport: Viewport = {
+  interactiveWidget: 'resizes-content',
 };
 
 export default function RootLayout({

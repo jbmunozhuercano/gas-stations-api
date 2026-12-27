@@ -1,5 +1,17 @@
 .listContainer {
   display: none;
+  animation: listIn 0.3s ease-out both;
+}
+
+@keyframes listIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media screen and (max-width: 1023px) {
@@ -64,6 +76,52 @@
   background-color: var(--color-1);
   gap: 0.5em;
   flex-shrink: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 58px;
+  animation: itemIn 0.2s ease-out both;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.item:hover {
+  transform: scale(1.02);
+  background-color: rgba(37, 66, 82, 0.9);
+}
+
+.item:active {
+  transform: scale(0.97);
+}
+
+@keyframes itemIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.showMoreButton {
+  width: 100%;
+  margin: 0.5em 0;
+  padding: 0.55em 0.75em;
+  border: 2px solid var(--color-3);
+  border-radius: 10px;
+  background-color: var(--color-1);
+  color: var(--color-5);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.showMoreButton:hover {
+  border-color: var(--success-color);
 }
 
 .itemMain {
@@ -190,5 +248,21 @@
   }
   50% {
     transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listContainer,
+  .item,
+  .scrollArrow {
+    animation: none;
+  }
+
+  .item,
+  .item:hover,
+  .item:active,
+  .heart {
+    transition: none;
+    transform: none;
   }
 }

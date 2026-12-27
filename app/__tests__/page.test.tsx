@@ -117,6 +117,22 @@ describe('Home UX and reliability', () => {
     clearStationsCache();
   });
 
+  it('does not mount the map until a community is selected', async () => {
+    mockMinistryFetch();
+    render(<Home />);
+
+    expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Selecciona una comunidad autónoma para ver el mapa',
+      ),
+    ).toBeInTheDocument();
+
+    await selectAndalucia();
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+  });
+
   it('searches municipalities with spaces and ignores accents', async () => {
     mockMinistryFetch();
     render(<Home />);
