@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.1](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.6.0...gas-stations-api-v2.6.1) (2026-12-27)
+
+
+### Performance
+
+* optimize map rendering and mobile keyboard ([ef1a217](https://github.com/jbmunozhuercano/gas-stations-api/commit/ef1a217010bd2f22f162afdc1d5616fc8470d38c))
+* optimize map rendering and mobile keyboard ([9dd9018](https://github.com/jbmunozhuercano/gas-stations-api/commit/9dd90184307368b7328cf507aa976cd2ac6412d3))
+
 ## [2.6.0](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v2.5.3...gas-stations-api-v2.6.0) (2026-12-26)
 
 
