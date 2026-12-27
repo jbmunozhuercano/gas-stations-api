@@ -1,4 +1,4 @@
-import { Fragment, JSX } from 'react';
+import { Fragment, JSX, memo } from 'react';
 import styles from './StationCard.module.css';
 import type { Station } from '../../types/station';
 import { isStationOpen } from '../../utils/stationHours';
@@ -8,6 +8,7 @@ interface StationCardProps {
   station: Station;
   showDistance?: boolean;
   isFavorite?: boolean;
+  isOpen?: boolean | null;
   onToggleFavorite?: (ideess: string) => void;
 }
 
@@ -15,20 +16,22 @@ interface StationCardProps {
  * Generates a gas station card component with all the elements.
  */
 
-export function StationCard({
+export const StationCard = memo(function StationCard({
   station,
   showDistance = false,
   isFavorite = false,
+  isOpen,
   onToggleFavorite,
 }: StationCardProps): JSX.Element {
-  const isOpen = isStationOpen(station.Horario);
+  const stationIsOpen =
+    isOpen === undefined ? isStationOpen(station.Horario) : isOpen;
   const scheduleLines = splitSchedule(station.Horario);
 
   return (
     <div className={styles.card}>
       <h4>
         {station.Rótulo}
-        {isOpen === false && (
+        {stationIsOpen === false && (
           <span className={styles.closed}> Cerrada</span>
         )}
         {onToggleFavorite && (
@@ -125,4 +128,4 @@ export function StationCard({
       </a>
     </div>
   );
-}
+});

@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { StationList } from '..';
 import type { Station } from '../../../types/station';
+import { buildStationViews } from '../../../utils/stationView';
+
+const FIXED_NOW = new Date('2026-01-15T12:00:00Z');
 
 beforeEach(() => {
   Object.defineProperty(window, 'matchMedia', {
@@ -68,20 +71,37 @@ const mockStations: Station[] = [
 ];
 
 const defaultProps = {
-  selectedFuel: 'Precio Gasolina 95 E5',
   searchTerm: 'test',
   useLocation: false,
   onStationClick: vi.fn(),
-  favorites: [],
   onToggleFavorite: vi.fn(),
 };
 
-function renderList(overrides = {}) {
+function renderList(overrides: {
+  favorites?: string[];
+  searchTerm?: string;
+  useLocation?: boolean;
+  onStationClick?: (station: Station) => void;
+  onToggleFavorite?: (ideess: string) => void;
+  stations?: Station[];
+  priceKey?: keyof Station;
+} = {}) {
+  const {
+    favorites = [],
+    stations = mockStations,
+    priceKey = 'Precio Gasolina 95 E5',
+    ...rest
+  } = overrides;
+  const views = buildStationViews(stations, {
+    priceKey,
+    favorites,
+    now: FIXED_NOW,
+  });
   return render(
     <StationList
       {...defaultProps}
-      stations={mockStations}
-      {...overrides}
+      stations={views}
+      {...rest}
     />,
   );
 }
@@ -89,28 +109,43 @@ function renderList(overrides = {}) {
 describe('StationList favorites', () => {
   it('renders heart icon for each station', () => {
     renderList();
-    const hearts = screen.getAllByRole('button', { name: /marcar como favorita|quitar de favoritas/i, hidden: true });
+    const hearts = screen.getAllByRole('button', {
+      name: /marcar como favorita|quitar de favoritas/i,
+      hidden: true,
+    });
     expect(hearts).toHaveLength(3);
   });
 
   it('shows outline heart for non-favorited stations', () => {
     renderList();
-    const hearts = screen.getAllByRole('button', { name: /marcar como favorita/i, hidden: true });
+    const hearts = screen.getAllByRole('button', {
+      name: /marcar como favorita/i,
+      hidden: true,
+    });
     expect(hearts).toHaveLength(3);
   });
 
   it('shows filled heart for favorited stations', () => {
     renderList({ favorites: ['001'] });
-    const filled = screen.getAllByRole('button', { name: 'Quitar de favoritas', hidden: true });
+    const filled = screen.getAllByRole('button', {
+      name: 'Quitar de favoritas',
+      hidden: true,
+    });
     expect(filled).toHaveLength(1);
-    const outline = screen.getAllByRole('button', { name: 'Marcar como favorita', hidden: true });
+    const outline = screen.getAllByRole('button', {
+      name: 'Marcar como favorita',
+      hidden: true,
+    });
     expect(outline).toHaveLength(2);
   });
 
   it('calls onToggleFavorite with correct IDEESS on heart click', () => {
     const onToggleFavorite = vi.fn();
     renderList({ onToggleFavorite });
-    const hearts = screen.getAllByRole('button', { name: /marcar como favorita/i, hidden: true });
+    const hearts = screen.getAllByRole('button', {
+      name: /marcar como favorita/i,
+      hidden: true,
+    });
     fireEvent.click(hearts[0]);
     expect(onToggleFavorite).toHaveBeenCalledWith('002');
   });
@@ -119,14 +154,20 @@ describe('StationList favorites', () => {
     const onStationClick = vi.fn();
     const onToggleFavorite = vi.fn();
     renderList({ onStationClick, onToggleFavorite });
-    const heart = screen.getAllByRole('button', { name: /marcar como favorita/i, hidden: true })[0];
+    const heart = screen.getAllByRole('button', {
+      name: /marcar como favorita/i,
+      hidden: true,
+    })[0];
     fireEvent.click(heart);
     expect(onStationClick).not.toHaveBeenCalled();
   });
 
   it('sorts favorited stations before non-favorited', () => {
     renderList({ favorites: ['003'] });
-    const items = screen.getAllByRole('button', { name: /ver .* en el mapa/i, hidden: true });
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
     expect(items[0]).toHaveTextContent('Station C');
     expect(items[1]).toHaveTextContent('Station B');
     expect(items[2]).toHaveTextContent('Station A');
@@ -134,7 +175,10 @@ describe('StationList favorites', () => {
 
   it('sorts by price within favorited and non-favorited groups', () => {
     renderList({ favorites: ['003', '001'] });
-    const items = screen.getAllByRole('button', { name: /ver .* en el mapa/i, hidden: true });
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
     expect(items[0]).toHaveTextContent('Station A');
     expect(items[1]).toHaveTextContent('Station C');
     expect(items[2]).toHaveTextContent('Station B');
@@ -142,7 +186,10 @@ describe('StationList favorites', () => {
 
   it('does not show favorites without search on mobile', () => {
     renderList({ searchTerm: '', favorites: ['001'] });
-    const items = screen.queryAllByRole('button', { name: /ver .* en el mapa/i, hidden: true });
+    const items = screen.queryAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
     expect(items).toHaveLength(0);
   });
 });
@@ -166,7 +213,10 @@ describe('StationList desktop default favorites view', () => {
 
   it('shows only favorites sorted by price when there is no search', () => {
     renderList({ searchTerm: '', favorites: ['003', '001'] });
-    const items = screen.getAllByRole('button', { name: /ver .* en el mapa/i, hidden: true });
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('Station A');
     expect(items[1]).toHaveTextContent('Station C');
@@ -174,14 +224,109 @@ describe('StationList desktop default favorites view', () => {
 
   it('does not render when there is no search and no favorites', () => {
     renderList({ searchTerm: '', favorites: [] });
-    const items = screen.queryAllByRole('button', { name: /ver .* en el mapa/i, hidden: true });
+    const items = screen.queryAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
     expect(items).toHaveLength(0);
   });
 
   it('shows the full list with favorites first when searching', () => {
     renderList({ searchTerm: 'test', favorites: ['003'] });
-    const items = screen.getAllByRole('button', { name: /ver .* en el mapa/i, hidden: true });
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
     expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent('Station C');
+  });
+});
+
+describe('StationList long result limit', () => {
+  const manyStations: Station[] = Array.from({ length: 65 }, (_, index) => ({
+    ...mockStations[0],
+    IDEESS: `S${String(index).padStart(3, '0')}`,
+    Rótulo: `Station ${index}`,
+    'Precio Gasolina 95 E5': `1,${String(index).padStart(2, '0')}`,
+  }));
+
+  it('renders 50 results initially and expands with Ver más', () => {
+    renderList({ stations: manyStations, searchTerm: 'station' });
+    expect(
+      screen.getAllByRole('button', {
+        name: /ver station \d+ en el mapa/i,
+        hidden: true,
+      }),
+    ).toHaveLength(50);
+
+    const moreButton = screen.getByRole('button', {
+      name: 'Ver más gasolineras (15 restantes)',
+      hidden: true,
+    });
+    fireEvent.click(moreButton);
+
+    expect(
+      screen.getAllByRole('button', {
+        name: /ver station \d+ en el mapa/i,
+        hidden: true,
+      }),
+    ).toHaveLength(65);
+    expect(
+      screen.queryByRole('button', {
+        name: /ver más gasolineras/i,
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('resets the visible limit when the search changes', () => {
+    const { rerender } = renderList({
+      stations: manyStations,
+      searchTerm: 'station',
+    });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Ver más gasolineras (15 restantes)',
+        hidden: true,
+      }),
+    );
+    expect(
+      screen.getAllByRole('button', {
+        name: /ver station \d+ en el mapa/i,
+        hidden: true,
+      }),
+    ).toHaveLength(65);
+
+    const newStations = manyStations
+      .slice(0, 60)
+      .map((station) => ({
+        ...station,
+        Rótulo: `${station.Rótulo} nuevo`,
+      }));
+    const views = buildStationViews(newStations, {
+      priceKey: 'Precio Gasolina 95 E5',
+      favorites: [],
+      now: FIXED_NOW,
+    });
+    rerender(
+      <StationList
+        {...defaultProps}
+        stations={views}
+        searchTerm="station nuevo"
+      />,
+    );
+
+    expect(
+      screen.getAllByRole('button', {
+        name: /ver station \d+ nuevo en el mapa/i,
+        hidden: true,
+      }),
+    ).toHaveLength(50);
+    expect(
+      screen.getByRole('button', {
+        name: 'Ver más gasolineras (10 restantes)',
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo, useCallback, useRef, JSX } from 'react';
-import debounce from 'lodash/debounce';
+import dynamic from 'next/dynamic';
 import styles from './page.module.css';
 import { Select } from './components/Select';
 import { InputField } from './components/InputField';
@@ -10,14 +10,16 @@ import { ClearButton } from './components/ClearButton';
 import { LocationInfo } from './components/LocationInfo';
 import { StationList } from './components/StationList';
 import { useGeolocation } from './hooks/useGeolocation';
+import { useDebouncedCallback } from './hooks/useDebouncedCallback';
+import { useKeyboardInset } from './hooks/useKeyboardInset';
 import { filterStationsByDistance } from './utils/distance';
 import { getFavorites, toggleFavorite } from './utils/favorites';
 import { matchesStation, normalizeSearchText } from './utils/search';
 import { getCachedStations, setCachedStations } from './utils/stationCache';
+import { buildStationViews, type StationView } from './utils/stationView';
 import { REQUEST_TIMEOUT_MS } from './constants/network';
 import { REGION_CENTERS } from './constants/regionCenters';
 import { stationsByRegionUrl } from './constants/ministryApi';
-import dynamic from 'next/dynamic';
 
 import type { Station } from './types/station';
 
@@ -25,12 +27,18 @@ const GasStationsMap = dynamic(
   () => import('./components/GasStationsMap').then((mod) => mod.default),
   {
     ssr: false,
-    loading: () => <div className={styles.mapPlaceholder} />,
+    loading: () => (
+      <div className={styles.mapPlaceholder}>
+        <span className={styles.mapPlaceholderText}>Cargando mapa…</span>
+      </div>
+    ),
   },
 );
 
 const STATIONS_ERROR_MESSAGE =
   'No se pudieron cargar las gasolineras. Comprueba tu conexión e inténtalo de nuevo.';
+const SEARCH_DEBOUNCE_MS = 300;
+const CLOCK_TICK_MS = 60_000;
 
 const FUEL_TYPES: { key: keyof Station; label: string }[] = [
   { key: 'Precio Gasolina 95 E5', label: 'Gasolina 95 E5' },
@@ -39,12 +47,17 @@ const FUEL_TYPES: { key: keyof Station; label: string }[] = [
   { key: 'Precio Gasoleo Premium', label: 'Gasóleo Premium' },
 ];
 
-function getAveragePrice(stations: Station[], priceKey: keyof Station): number {
-  const prices = stations
-    .map((s) => parseFloat(String(s[priceKey] ?? '').replace(',', '.')))
-    .filter((p) => !isNaN(p));
-  if (prices.length === 0) return 0;
-  return prices.reduce((a, b) => a + b, 0) / prices.length;
+function getAveragePrice(views: StationView[]): number {
+  let total = 0;
+  let count = 0;
+  for (const view of views) {
+    if (Number.isFinite(view.priceValue)) {
+      total += view.priceValue;
+      count += 1;
+    }
+  }
+  if (count === 0) return 0;
+  return total / count;
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -70,6 +83,7 @@ export default function Home(): JSX.Element {
   const [selectedFuel, setSelectedFuel] = useState<keyof Station>(
     FUEL_TYPES[0].key,
   );
+  const [referenceNow, setReferenceNow] = useState(() => new Date());
   const mapRowRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,6 +91,8 @@ export default function Home(): JSX.Element {
   useEffect(() => {
     setFavorites(getFavorites());
   }, []);
+
+  useKeyboardInset(headerRef);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -98,6 +114,13 @@ export default function Home(): JSX.Element {
         clearTimeout(scrollTimerRef.current);
       }
     };
+  }, []);
+
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setReferenceNow(new Date());
+    }, CLOCK_TICK_MS);
+    return () => clearInterval(intervalId);
   }, []);
 
   const {
@@ -129,19 +152,9 @@ export default function Home(): JSX.Element {
     locationError,
   ]);
 
-  const debouncedFilter = useMemo(
-    () =>
-      debounce((term: string) => {
-        setSearchTerm(term);
-      }, 300),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      debouncedFilter.cancel();
-    };
-  }, [debouncedFilter]);
+  const debouncedFilter = useDebouncedCallback((term: string) => {
+    setSearchTerm(term);
+  }, SEARCH_DEBOUNCE_MS);
 
   useEffect(() => {
     if (!regionCode) {
@@ -213,6 +226,16 @@ export default function Home(): JSX.Element {
     if (!term) return stations;
     return stations.filter((s) => matchesStation(s, term));
   }, [stations, searchTerm, useLocation, latitude, longitude, regionCode]);
+
+  const stationViews = useMemo(
+    () =>
+      buildStationViews(filteredStations, {
+        priceKey: selectedFuel,
+        favorites,
+        now: referenceNow,
+      }),
+    [filteredStations, selectedFuel, favorites, referenceNow],
+  );
 
   const handleStationClick = useCallback((station: Station) => {
     setFocusedStation(station);
@@ -301,7 +324,7 @@ export default function Home(): JSX.Element {
     (value: string) => {
       setInputValue(value);
       setLocationRequested(false);
-      debouncedFilter(value);
+      debouncedFilter.run(value);
       setError('');
       clearError();
     },
@@ -316,52 +339,67 @@ export default function Home(): JSX.Element {
     [clearError],
   );
 
-  const filteredCenter = useMemo<[number, number] | null>(() => {
-    if (filteredStations.length === 0) return null;
-    const coords = filteredStations
-      .map((s) => ({
-        lat: parseFloat(s.Latitud.replace(',', '.')),
-        lon: parseFloat(s['Longitud (WGS84)'].replace(',', '.')),
-      }))
-      .filter((c) => !isNaN(c.lat) && !isNaN(c.lon));
-    if (coords.length === 0) return null;
-    const avgLat = coords.reduce((sum, c) => sum + c.lat, 0) / coords.length;
-    const avgLon = coords.reduce((sum, c) => sum + c.lon, 0) / coords.length;
-    return [avgLat, avgLon];
-  }, [filteredStations]);
-
   const hasCoordinates = latitude !== null && longitude !== null;
 
-  const mapCenter = useMemo<[number, number]>(
-    () =>
-      useLocation && hasCoordinates
-        ? [latitude, longitude]
-        : filteredCenter ??
-          (regionCode && REGION_CENTERS[regionCode]
-            ? REGION_CENTERS[regionCode]
-            : [40.4168, -3.7038]),
-    [
-      useLocation,
-      hasCoordinates,
-      latitude,
-      longitude,
-      filteredCenter,
-      regionCode,
-    ],
-  );
+  const center = useMemo<{ lat: number; lon: number }>(() => {
+    if (useLocation && hasCoordinates) {
+      return { lat: latitude, lon: longitude };
+    }
 
-  const zoom = useMemo(() => {
+    let sumLat = 0;
+    let sumLon = 0;
+    let count = 0;
+    for (const view of stationViews) {
+      if (Number.isFinite(view.lat) && Number.isFinite(view.lon)) {
+        sumLat += view.lat;
+        sumLon += view.lon;
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      return { lat: sumLat / count, lon: sumLon / count };
+    }
+
+    const regionCenter = regionCode ? REGION_CENTERS[regionCode] : undefined;
+    if (regionCenter) {
+      return { lat: regionCenter[0], lon: regionCenter[1] };
+    }
+    return { lat: 40.4168, lon: -3.7038 };
+  }, [useLocation, hasCoordinates, latitude, longitude, stationViews, regionCode]);
+
+  const fallbackZoom = useMemo(() => {
     if (useLocation && hasCoordinates) return 12;
     if (searchTerm) return 10;
     if (regionCode && REGION_CENTERS[regionCode]) return 7;
     return 6;
   }, [useLocation, hasCoordinates, searchTerm, regionCode]);
 
+  const mapViewKey = useMemo(() => {
+    const sample =
+      filteredStations.length > 0
+        ? `${filteredStations.length}:${filteredStations[0].IDEESS}:${filteredStations[filteredStations.length - 1].IDEESS}`
+        : '0';
+    const searchKey =
+      useLocation && hasCoordinates
+        ? `loc:${latitude},${longitude}`
+        : `search:${normalizeSearchText(searchTerm)}`;
+    return `${regionCode}|${searchKey}|${sample}`;
+  }, [
+    regionCode,
+    searchTerm,
+    useLocation,
+    hasCoordinates,
+    latitude,
+    longitude,
+    filteredStations,
+  ]);
+
   const showDistance = !!(useLocation && hasCoordinates);
+  const showMap = Boolean(regionCode);
 
   const averagePrice = useMemo(
-    () => getAveragePrice(filteredStations, selectedFuel),
-    [filteredStations, selectedFuel],
+    () => getAveragePrice(stationViews),
+    [stationViews],
   );
 
   const selectedFuelLabel = useMemo(
@@ -435,26 +473,33 @@ export default function Home(): JSX.Element {
           </div>
         )}
 
-        <GasStationsMap
-          stations={filteredStations}
-          center={mapCenter}
-          showDistance={showDistance}
-          zoom={zoom}
-          priceKey={selectedFuel}
-          averagePrice={averagePrice}
-          focusedStation={focusedStation}
-          focusNonce={focusNonce}
-          favorites={favorites}
-          onToggleFavorite={handleToggleFavorite}
-        />
+        {showMap ? (
+          <GasStationsMap
+            stations={stationViews}
+            centerLat={center.lat}
+            centerLon={center.lon}
+            showDistance={showDistance}
+            fallbackZoom={fallbackZoom}
+            viewKey={mapViewKey}
+            averagePrice={averagePrice}
+            focusedStation={focusedStation}
+            focusNonce={focusNonce}
+            onToggleFavorite={handleToggleFavorite}
+          />
+        ) : (
+          <div className={styles.mapPlaceholder}>
+            <span className={styles.mapPlaceholderText}>
+              Selecciona una comunidad autónoma para ver el mapa
+            </span>
+          </div>
+        )}
         <StationList
-          stations={filteredStations}
-          selectedFuel={selectedFuel as string}
+          stations={stationViews}
           searchTerm={searchTerm}
           useLocation={useLocation}
           onStationClick={handleStationClick}
-          favorites={favorites}
           onToggleFavorite={handleToggleFavorite}
+          resetKey={regionCode}
         />
         {showEmptyState && (
           <div className={styles.emptyState} role="status">

@@ -101,4 +101,30 @@ describe('filterStationsByDistance', () => {
     const result = filterStationsByDistance(mockStations, 40.4168, -3.7038);
     expect(result.length).toBe(2);
   });
+
+  it('prefilters stations outside the bounding box before Haversine', () => {
+    const farStations = [
+      ...mockStations,
+      {
+        Rótulo: 'Globally far',
+        Latitud: '89,9',
+        'Longitud (WGS84)': '179,9',
+        Municipio: 'Far',
+      },
+    ];
+    const result = filterStationsByDistance(farStations, 40.4168, -3.7038, 3);
+    expect(result.map((station) => station.Rótulo)).toEqual([
+      'Station A',
+      'Station C',
+    ]);
+  });
+
+  it('returns an empty list for invalid user coordinates', () => {
+    expect(
+      filterStationsByDistance(mockStations, Number.NaN, -3.7038, 3),
+    ).toEqual([]);
+    expect(filterStationsByDistance(mockStations, 40.4168, Infinity, 3)).toEqual(
+      [],
+    );
+  });
 });
