@@ -81,10 +81,16 @@ Mobile: fixed bottom (`bottom: var(--keyboard-inset, 0px)`), full width, 2px ink
 
 - Controls: height 42px (46px desktop), 2px ink border, mono uppercase text, 2px hard shadow.
 - Selects: `paper-soft` background, hover `citrus`, custom chevron via the `select-chevron` utility, `pe-8 ps-3` padding.
-- Input: same surface, `220px` wide on desktop so `Introduce el municipio` is fully visible; muted placeholder.
+- Input: same surface, `240px` wide on desktop; placeholder `Municipio, estación o C.P.` and accessible label `Buscar por municipio, estación o código postal`. When it has text and is enabled, shows a 32px inline «X» clear button (`Limpiar búsqueda`) that clears only the search, keeping community, fuel, favorites and loaded stations.
 - Location button: ink background, paper text/icon; hover flame; disabled reduces opacity to 50% and blocks cursor.
-- Clear button: `paper-soft` with inline eraser SVG and visible `Limpiar` label at all breakpoints.
+- Clear button: `paper-soft` with inline eraser SVG and visible `Limpiar` label at all breakpoints; clears all selections including the remembered community.
 - Disabled controls use `opacity-50` and `cursor-not-allowed` until a community is chosen.
+
+### Shared State, Preferences & Quick Communities
+
+- The view is shareable through `ccaa`, `q` and `fuel` query parameters (`history.replaceState`, preserving unrelated params/hash; never serializes coordinates or geolocation).
+- URL values take precedence over versioned `localStorage` preferences (`gasStationsPreferences`) for last community and fuel; clearing all selections removes the remembered community but keeps the preferred fuel.
+- In the initial placeholder, a «Comunidades frecuentes» section shows native chip buttons for Madrid, Cataluña, Andalucía and Comunitat/Comunidad Valenciana resolved against the real communities catalog. Chips are hidden while loading, on catalog failure, and after a community is selected.
 
 ### Station List & Tickets
 

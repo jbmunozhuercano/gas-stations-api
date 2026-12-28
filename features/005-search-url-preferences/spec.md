@@ -83,4 +83,7 @@ Reducir la fricción de la búsqueda y hacer que la comunidad, el combustible y 
 
 ## Verificación
 
-- Pendiente de implementación. Se actualizará con resultados de tests, build y comprobaciones en navegador de escritorio/móvil.
+- `npm test -- --run`: 25 archivos, 169 tests en verde.
+- `npm run lint`: 0 errores (aviso preexistente en `coverage/block-navigation.js`).
+- `npm run build`: compilación y prerender de Next.js correctos.
+- Verificación en navegador: escritorio y móvil (390×844) comprobados con la API real; URL compartida, recarga con preferencias, chips iniciales, limpieza de búsqueda sin perder comunidad/combustible y `replaceState` correctos, sin overflow horizontal en móvil.

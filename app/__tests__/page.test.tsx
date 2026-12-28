@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Home from '../page';
 import { clearCommunitiesCache } from '../utils/communities';
@@ -76,12 +76,18 @@ async function selectAndalucia() {
   await userEvent.selectOptions(select, '01');
 }
 
+function readStoredPreferences(): Record<string, unknown> | null {
+  const raw = localStorage.getItem('gasStationsPreferences');
+  return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+}
+
 describe('Home UX and reliability', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearCommunitiesCache();
     clearStationsCache();
     localStorage.clear();
+    window.history.replaceState(null, '', '/');
 
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
@@ -115,6 +121,7 @@ describe('Home UX and reliability', () => {
     vi.restoreAllMocks();
     clearCommunitiesCache();
     clearStationsCache();
+    window.history.replaceState(null, '', '/');
   });
 
   it('does not mount the map until a community is selected', async () => {
@@ -140,7 +147,9 @@ describe('Home UX and reliability', () => {
     await selectAndalucia();
     await screen.findByText(/2 gasolineras\./);
 
-    const input = screen.getByLabelText('Buscar por municipio');
+    const input = screen.getByLabelText(
+      'Buscar por municipio, estación o código postal',
+    );
     await userEvent.type(input, 'san sebastian');
     expect(input).toHaveValue('san sebastian');
 
@@ -269,5 +278,246 @@ describe('Home UX and reliability', () => {
         hidden: true,
       }),
     ).toBeInTheDocument();
+  });
+
+  it('clears only the search from the input while keeping community, fuel and stations', async () => {
+    const fetchMock = mockMinistryFetch();
+    render(<Home />);
+
+    await selectAndalucia();
+    await screen.findByText(/2 gasolineras\./);
+
+    const fuelSelect = screen.getByLabelText(
+      'Selecciona tipo de combustible',
+    );
+    await userEvent.selectOptions(fuelSelect, 'Precio Gasoleo A');
+
+    const input = screen.getByLabelText(
+      'Buscar por municipio, estación o código postal',
+    );
+    await userEvent.type(input, 'san sebastian');
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', {
+          name: 'Ver Estación B en el mapa',
+          hidden: true,
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Limpiar búsqueda' }),
+    );
+
+    expect(input).toHaveValue('');
+    expect(fuelSelect).toHaveValue('Precio Gasoleo A');
+    expect(
+      screen.getByLabelText('Selecciona una comunidad autónoma'),
+    ).toHaveValue('01');
+    expect(await screen.findByText(/2 gasolineras\./)).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([input]) =>
+        String(input).includes('FiltroCCAA'),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('hydrates a shared URL with community, query and fuel', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?ccaa=01&q=san&fuel=gasoleo-a',
+    );
+    mockMinistryFetch();
+    render(<Home />);
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('Selecciona una comunidad autónoma'),
+      ).toHaveValue('01');
+    });
+    expect(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+    ).toHaveValue('Precio Gasoleo A');
+    expect(
+      screen.getByLabelText(
+        'Buscar por municipio, estación o código postal',
+      ),
+    ).toHaveValue('san');
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Ver Estación A en el mapa',
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Ver Estación B en el mapa',
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('gives URL values precedence over saved preferences', async () => {
+    localStorage.setItem(
+      'gasStationsPreferences',
+      JSON.stringify({
+        version: 1,
+        regionCode: '01',
+        fuel: 'gasoleo-a',
+      }),
+    );
+    window.history.replaceState(
+      null,
+      '',
+      '/?ccaa=01&q=Alcorc%C3%B3n&fuel=gasolina98',
+    );
+    mockMinistryFetch();
+    render(<Home />);
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+    ).toHaveValue('Precio Gasolina 98 E5');
+    expect(
+      screen.getByLabelText(
+        'Buscar por municipio, estación o código postal',
+      ),
+    ).toHaveValue('Alcorcón');
+    expect(
+      await screen.findByRole('button', {
+        name: 'Ver Estación B en el mapa',
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('ignores an unknown community in the URL without fetching its stations', async () => {
+    window.history.replaceState(null, '', '/?ccaa=99&fuel=invalid&q=x');
+    const fetchMock = mockMinistryFetch();
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('Selecciona una comunidad autónoma'),
+      ).toBeEnabled();
+    });
+
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        String(input).includes('FiltroCCAA'),
+      ),
+    ).toBe(false);
+    expect(
+      screen.getByText(
+        'Selecciona una comunidad autónoma para ver el mapa',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+    ).toHaveValue('Precio Gasolina 95 E5');
+  });
+
+  it('updates the URL with replaceState while preserving foreign params and hash', async () => {
+    window.history.replaceState(null, '', '/mapa?foo=1#zona');
+    const replaceSpy = vi.spyOn(window.history, 'replaceState');
+    const pushSpy = vi.spyOn(window.history, 'pushState');
+    mockMinistryFetch();
+    render(<Home />);
+
+    await waitFor(() => expect(replaceSpy).toHaveBeenCalled());
+    await selectAndalucia();
+    await screen.findByText(/2 gasolineras\./);
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+      'Precio Gasoleo A',
+    );
+    await userEvent.type(
+      screen.getByLabelText(
+        'Buscar por municipio, estación o código postal',
+      ),
+      'san',
+    );
+
+    await waitFor(
+      () => {
+        const lastUrl = replaceSpy.mock.calls.at(-1)?.[2];
+        const url = new URL(String(lastUrl), 'http://localhost');
+        expect(url.pathname).toBe('/mapa');
+        expect(url.searchParams.get('foo')).toBe('1');
+        expect(url.searchParams.get('ccaa')).toBe('01');
+        expect(url.searchParams.get('fuel')).toBe('gasoleo-a');
+        expect(url.searchParams.get('q')).toBe('san');
+        expect(url.hash).toBe('#zona');
+        expect(url.searchParams.has('lat')).toBe(false);
+        expect(url.searchParams.has('lon')).toBe(false);
+      },
+      { timeout: 2000 },
+    );
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
+  it('restores saved preferences and clears only the remembered region', async () => {
+    localStorage.setItem(
+      'gasStationsPreferences',
+      JSON.stringify({
+        version: 1,
+        regionCode: '01',
+        fuel: 'gasoleo-a',
+      }),
+    );
+    mockMinistryFetch();
+    render(<Home />);
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('Selecciona una comunidad autónoma'),
+      ).toHaveValue('01');
+    });
+    expect(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+    ).toHaveValue('Precio Gasoleo A');
+    await screen.findByText(/2 gasolineras\./);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Limpiar todas las selecciones' }),
+    );
+
+    await waitFor(() => {
+      const stored = readStoredPreferences();
+      expect(stored?.regionCode).toBeUndefined();
+      expect(stored?.fuel).toBe('gasoleo-a');
+    });
+    expect(
+      screen.getByLabelText('Selecciona una comunidad autónoma'),
+    ).toHaveValue('');
+    expect(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+    ).toHaveValue('Precio Gasoleo A');
+  });
+
+  it('shows quick communities in the initial state and loads the selected one', async () => {
+    mockMinistryFetch();
+    render(<Home />);
+
+    const quickRegion = await screen.findByRole('region', {
+      name: 'Comunidades frecuentes',
+    });
+    const quickChip = within(quickRegion).getByRole('button', {
+      name: 'Andalucía',
+    });
+    await userEvent.click(quickChip);
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+    await screen.findByText(/2 gasolineras\./);
+    expect(
+      screen.queryByRole('region', { name: 'Comunidades frecuentes' }),
+    ).not.toBeInTheDocument();
+    expect(readStoredPreferences()?.regionCode).toBe('01');
   });
 });

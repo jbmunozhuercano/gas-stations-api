@@ -7,12 +7,31 @@ import { GasTypeSelector } from './components/GasTypeSelector';
 import { LocationButton } from './components/LocationButton';
 import { ClearButton } from './components/ClearButton';
 import { LocationInfo } from './components/LocationInfo';
+import { QuickCommunities } from './components/QuickCommunities';
 import { StationList } from './components/StationList';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useDebouncedCallback } from './hooks/useDebouncedCallback';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
+import {
+  DEFAULT_FUEL_KEY,
+  getFuelByKey,
+  getFuelBySlug,
+  isFuelKey,
+  type FuelKey,
+} from './constants/fuels';
 import { filterStationsByDistance } from './utils/distance';
 import { getFavorites, toggleFavorite } from './utils/favorites';
+import { loadCommunities } from './utils/communities';
+import {
+  clearRememberedRegion,
+  readPreferences,
+  writePreferences,
+} from './utils/preferences';
+import {
+  buildShareStateUrl,
+  getFuelKeyFromSlug,
+  parseShareState,
+} from './utils/shareState';
 import {
   filterStationsBySearch,
   normalizeSearchText,
@@ -48,13 +67,6 @@ const STATIONS_ERROR_MESSAGE =
 const SEARCH_DEBOUNCE_MS = 300;
 const CLOCK_TICK_MS = 60_000;
 
-const FUEL_TYPES: { key: keyof Station; label: string }[] = [
-  { key: 'Precio Gasolina 95 E5', label: 'Gasolina 95 E5' },
-  { key: 'Precio Gasolina 98 E5', label: 'Gasolina 98 E5' },
-  { key: 'Precio Gasoleo A', label: 'Gasóleo A' },
-  { key: 'Precio Gasoleo Premium', label: 'Gasóleo Premium' },
-];
-
 function getAveragePrice(views: StationView[]): number {
   let total = 0;
   let count = 0;
@@ -88,12 +100,12 @@ export default function Home(): JSX.Element {
   const [focusedStation, setFocusedStation] = useState<Station | null>(null);
   const [focusNonce, setFocusNonce] = useState(0);
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [selectedFuel, setSelectedFuel] = useState<keyof Station>(
-    FUEL_TYPES[0].key,
-  );
+  const [selectedFuel, setSelectedFuel] = useState<FuelKey>(DEFAULT_FUEL_KEY);
+  const [hydrated, setHydrated] = useState(false);
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   const mapRowRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const hydratedRef = useRef(false);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -259,8 +271,8 @@ export default function Home(): JSX.Element {
     }, 150);
   }, []);
 
-  const handleRegionChange = useCallback(
-    (code: string) => {
+  const applyRegion = useCallback(
+    (code: string, options: { resetSearch?: boolean } = {}) => {
       debouncedFilter.cancel();
       const cached = code ? getCachedStations(code) : null;
       setRegionCode(code);
@@ -269,13 +281,91 @@ export default function Home(): JSX.Element {
       setError('');
       setUseLocation(false);
       setLocationRequested(false);
-      setInputValue('');
-      setSearchTerm('');
+      if (options.resetSearch !== false) {
+        setInputValue('');
+        setSearchTerm('');
+      }
       setFocusedStation(null);
       clearError();
     },
     [debouncedFilter, clearError],
   );
+
+  const handleRegionChange = useCallback(
+    (code: string) => {
+      applyRegion(code);
+      if (code) {
+        writePreferences({ regionCode: code });
+      } else {
+        clearRememberedRegion();
+      }
+    },
+    [applyRegion],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const share = parseShareState(window.location.search);
+    const preferences = readPreferences();
+
+    if (share.query !== undefined) {
+      setInputValue(share.query);
+      setSearchTerm(share.query);
+    }
+
+    const urlFuel = share.fuelSlug
+      ? getFuelKeyFromSlug(share.fuelSlug)
+      : undefined;
+    const preferredFuel = preferences?.fuel
+      ? getFuelBySlug(preferences.fuel)?.key
+      : undefined;
+    if (urlFuel) {
+      setSelectedFuel(urlFuel);
+    } else if (preferredFuel) {
+      setSelectedFuel(preferredFuel);
+    }
+
+    const finishHydration = () => {
+      if (cancelled) return;
+      hydratedRef.current = true;
+      setHydrated(true);
+    };
+
+    if (share.regionCode) {
+      const requestedRegion = share.regionCode;
+      loadCommunities()
+        .then((communities) => {
+          if (cancelled) return;
+          if (communities.some((community) => community.IDCCAA === requestedRegion)) {
+            applyRegion(requestedRegion, { resetSearch: false });
+          }
+          finishHydration();
+        })
+        .catch(() => {
+          finishHydration();
+        });
+    } else {
+      if (preferences?.regionCode) {
+        applyRegion(preferences.regionCode, { resetSearch: false });
+      }
+      finishHydration();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyRegion]);
+
+  useEffect(() => {
+    if (!hydrated || !hydratedRef.current) return;
+
+    const nextUrl = buildShareStateUrl(window.location.href, {
+      regionCode: regionCode || undefined,
+      query: searchTerm,
+      fuelSlug: getFuelByKey(selectedFuel)?.slug,
+    });
+    window.history.replaceState(null, '', nextUrl);
+  }, [hydrated, regionCode, searchTerm, selectedFuel]);
 
   const handleRetry = useCallback(() => {
     if (!regionCode) return;
@@ -309,18 +399,9 @@ export default function Home(): JSX.Element {
   }, [debouncedFilter, clearError]);
 
   const clearSelections = useCallback(() => {
-    debouncedFilter.cancel();
-    setRegionCode('');
-    setStations([]);
-    setLoading(false);
-    setInputValue('');
-    setSearchTerm('');
-    setUseLocation(false);
-    setLocationRequested(false);
-    setFocusedStation(null);
-    setError('');
-    clearError();
-  }, [clearError, debouncedFilter]);
+    applyRegion('');
+    clearRememberedRegion();
+  }, [applyRegion]);
 
   const handleToggleFavorite = useCallback((ideess: string) => {
     const updated = toggleFavorite(ideess);
@@ -340,7 +421,10 @@ export default function Home(): JSX.Element {
 
   const handleFuelChange = useCallback(
     (key: string) => {
-      setSelectedFuel(key as keyof Station);
+      if (!isFuelKey(key)) return;
+      setSelectedFuel(key);
+      const fuel = getFuelByKey(key);
+      if (fuel) writePreferences({ fuel: fuel.slug });
       clearError();
     },
     [clearError],
@@ -410,9 +494,7 @@ export default function Home(): JSX.Element {
   );
 
   const selectedFuelLabel = useMemo(
-    () =>
-      FUEL_TYPES.find((f) => f.key === selectedFuel)?.label ??
-      String(selectedFuel),
+    () => getFuelByKey(selectedFuel)?.label ?? String(selectedFuel),
     [selectedFuel],
   );
 
@@ -473,9 +555,10 @@ export default function Home(): JSX.Element {
             {!useLocation && (
               <InputField
                 type="text"
-                placeholder="Introduce el municipio"
+                placeholder="Municipio, estación o C.P."
                 searchTerm={inputValue}
                 onInputChange={handleInputChange}
+                onClear={clearSearch}
                 disabled={!regionCode}
               />
             )}
@@ -543,6 +626,7 @@ export default function Home(): JSX.Element {
                 Consulta precios, horarios y estaciones de servicio cerca de
                 ti.
               </p>
+              <QuickCommunities onSelect={handleRegionChange} />
             </div>
           </div>
         )}

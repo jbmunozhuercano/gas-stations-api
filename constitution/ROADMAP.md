@@ -5,7 +5,8 @@
 Stable production SPA with:
 
 - Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute in-memory cache per community
-- Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states
+- Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states, inline clear button and quick community chips
+- Shareable view state via URL (`ccaa`, `q`, `fuel`) with `replaceState`, plus versioned `localStorage` preferences for last community and fuel
 - GPS geolocation, 3 km nearby-station filtering and distance sorting
 - Opening hours detection in `Europe/Madrid`, including schedules crossing midnight
 - Favorite stations persisted in `localStorage`, shown in the list and map popup, sorted first
@@ -16,13 +17,15 @@ Stable production SPA with:
 - Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
-- Vitest + React Testing Library suite (~126 tests) with coverage tooling
+- Vitest + React Testing Library suite (169 tests) with coverage tooling
 
 Delivered SDD features:
 
 - `001-favorite-gas-station` — implemented in v2.5.0 and extended (popup heart, desktop panel)
 - `002-ux-reliability` — implemented and merged in v2.6.0
 - `003-rendering-performance` — implemented, merged via PR #39 and released in v2.6.1
+- `004-tailwind-redesign` — implemented on `feat/004-tailwind-redesign`
+- `005-search-url-preferences` — implemented on `feat/004-tailwind-redesign`
 
 ## Phase 1: Quality & Reliability
 
@@ -37,8 +40,8 @@ Delivered SDD features:
 
 - [ ] Filter by fuel type price range
 - [x] Filter nearby stations within 3 km from GPS location and sort by distance
-- [ ] Save preferred fuel type in localStorage
-- [ ] Remember last selected region
+- [x] Save preferred fuel type in localStorage
+- [x] Remember last selected region
 
 ## Phase 3: Offline & Performance
 
@@ -61,7 +64,8 @@ Delivered SDD features:
 
 - [ ] Price history charts (if API supports historical data)
 - [x] Favorite stations persisted in localStorage
-- [ ] Share station via URL
+- [x] Share view via URL (community, query and fuel)
+- [ ] Share station via URL (direct link to a specific station)
 - [ ] PWA manifest for installability
 
 ## Follow-ups (from 003)
