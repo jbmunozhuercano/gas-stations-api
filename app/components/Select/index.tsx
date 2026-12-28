@@ -4,7 +4,10 @@ import { loadCommunities, type Community } from '../../utils/communities';
 type SelectProps = {
   regionCode: string;
   setRegionCode: (regionCode: string) => void;
+  onSelectionIntent?: () => void;
 };
+
+const OPEN_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Enter', ' ']);
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -16,6 +19,7 @@ type LoadStatus = 'loading' | 'ready' | 'error';
 export function Select({
   regionCode,
   setRegionCode,
+  onSelectionIntent,
 }: SelectProps): JSX.Element {
   const [communities, setCommunities] = useState<Community[]>([]);
   const [status, setStatus] = useState<LoadStatus>('loading');
@@ -42,6 +46,16 @@ export function Select({
     };
   }, [retryKey]);
 
+  const handleSelectionIntent = () => {
+    if (status === 'ready') onSelectionIntent?.();
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLSelectElement>) => {
+    if (status === 'ready' && OPEN_KEYS.has(event.key)) {
+      onSelectionIntent?.();
+    }
+  };
+
   const placeholder =
     status === 'loading'
       ? 'Cargando…'
@@ -56,6 +70,9 @@ export function Select({
         className="select-chevron h-10 min-w-0 flex-1 appearance-none truncate rounded-control border border-transparent bg-surface-muted pe-8 ps-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-muted/70 disabled:text-ink-faint lg:h-10 lg:w-[180px] lg:flex-none lg:text-sm"
         value={regionCode}
         onChange={(e) => setRegionCode(e.target.value)}
+        onFocus={handleSelectionIntent}
+        onPointerDown={handleSelectionIntent}
+        onKeyDown={handleKeyDown}
         aria-label="Selecciona una comunidad autónoma"
         aria-busy={status === 'loading'}
         disabled={status !== 'ready'}

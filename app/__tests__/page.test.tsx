@@ -1,8 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Home from '../page';
 import { clearCommunitiesCache } from '../utils/communities';
+import { preloadGasStationsMap } from '../utils/mapLoader';
 import {
   clearStationsCache,
   getCachedStations,
@@ -10,11 +18,36 @@ import {
 import { stationsByRegionUrl } from '../constants/ministryApi';
 import type { Station } from '../types/station';
 
+const parseMocks = vi.hoisted(() => ({
+  parseCoordinate: vi.fn((value: string) =>
+    parseFloat(value.replace(',', '.')),
+  ),
+  parsePrice: vi.fn((value: unknown) => {
+    const raw = String(value ?? '').trim().replace(',', '.');
+    return raw ? parseFloat(raw) : NaN;
+  }),
+}));
+
+vi.mock('../utils/parseCoordinate', () => ({
+  parseCoordinate: parseMocks.parseCoordinate,
+}));
+
+vi.mock('../utils/parsePrice', () => ({
+  parsePrice: parseMocks.parsePrice,
+}));
+
 vi.mock('next/dynamic', () => ({
   default: () =>
     function MockMap() {
       return <div data-testid="map" />;
     },
+}));
+
+vi.mock('../utils/mapLoader', () => ({
+  loadGasStationsMap: vi.fn(() =>
+    Promise.resolve({ default: function MockMap() { return null; } }),
+  ),
+  preloadGasStationsMap: vi.fn(),
 }));
 
 const mockCommunities = [{ IDCCAA: '01', CCAA: 'Andalucía' }];
@@ -99,6 +132,7 @@ describe('Home UX and reliability', () => {
     clearCommunitiesCache();
     clearStationsCache();
     localStorage.clear();
+    sessionStorage.clear();
     window.history.replaceState(null, '', '/');
 
     Object.defineProperty(window, 'matchMedia', {
@@ -133,6 +167,7 @@ describe('Home UX and reliability', () => {
     vi.restoreAllMocks();
     clearCommunitiesCache();
     clearStationsCache();
+    sessionStorage.clear();
     window.history.replaceState(null, '', '/');
   });
 
@@ -150,6 +185,99 @@ describe('Home UX and reliability', () => {
     await selectAndalucia();
 
     expect(await screen.findByTestId('map')).toBeInTheDocument();
+  });
+
+  it('preloads the map chunk on community selector intent and selection', async () => {
+    mockMinistryFetch();
+    render(<Home />);
+
+    const select = await screen.findByRole('combobox', {
+      name: 'Selecciona una comunidad autónoma',
+    });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(vi.mocked(preloadGasStationsMap)).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(select);
+    expect(vi.mocked(preloadGasStationsMap)).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(select, { target: { value: '01' } });
+    expect(vi.mocked(preloadGasStationsMap)).toHaveBeenCalledTimes(2);
+  });
+
+  it('persists fetched stations in sessionStorage', async () => {
+    mockMinistryFetch();
+    render(<Home />);
+
+    await selectAndalucia();
+    await waitForStationsLoaded();
+
+    const persisted = JSON.parse(
+      sessionStorage.getItem('gasStationsCache:v1:01') ?? 'null',
+    ) as {
+      version: number;
+      regionCode: string;
+      stations: Station[];
+    } | null;
+    expect(persisted).toMatchObject({
+      version: 1,
+      regionCode: '01',
+      stations: mockStations,
+    });
+  });
+
+  it('restores persisted stations without a station fetch or loading state', async () => {
+    clearStationsCache();
+    sessionStorage.setItem(
+      'gasStationsCache:v1:01',
+      JSON.stringify({
+        version: 1,
+        regionCode: '01',
+        stations: mockStations,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        lastAccessedAt: Date.now(),
+      }),
+    );
+    localStorage.setItem(
+      'gasStationsPreferences',
+      JSON.stringify({ version: 1, regionCode: '01' }),
+    );
+    const fetchMock = mockMinistryFetch();
+    render(<Home />);
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+    await waitForStationsLoaded();
+
+    expect(
+      screen.queryByText('Cargando gasolineras…'),
+    ).not.toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([input]) =>
+        String(input).includes('FiltroCCAA'),
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('keeps loading stations when sessionStorage writes fail', async () => {
+    const originalSetItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (this === sessionStorage) {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      }
+      return originalSetItem.call(this, key, value);
+    });
+    mockMinistryFetch();
+    render(<Home />);
+
+    await selectAndalucia();
+    await waitForStationsLoaded();
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+    expect(getCachedStations('01')).toEqual(mockStations);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('searches municipalities with spaces and ignores accents', async () => {
@@ -558,5 +686,45 @@ describe('Home UX and reliability', () => {
     expect(screen.getAllByText('2 estaciones')).toHaveLength(1);
     expect(screen.queryByText(/Encontradas:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Precio medio para/)).not.toBeInTheDocument();
+  });
+
+  it('does not reparse coordinates or prices on the 60 second clock tick', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const freshStations = mockStations.map((station) => ({ ...station }));
+      vi.spyOn(global, 'fetch').mockImplementation((input) => {
+        const url = String(input);
+        if (url.includes('ComunidadesAutonomas')) {
+          return Promise.resolve(jsonResponse(mockCommunities));
+        }
+        if (url === stationsByRegionUrl('01')) {
+          return Promise.resolve(
+            jsonResponse({ ListaEESSPrecio: freshStations }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected URL: ${url}`));
+      });
+      render(<Home />);
+      const select = await screen.findByRole('combobox', {
+        name: 'Selecciona una comunidad autónoma',
+      });
+      await waitFor(() => expect(select).toBeEnabled());
+      fireEvent.change(select, { target: { value: '01' } });
+      await waitForStationsLoaded();
+
+      expect(parseMocks.parseCoordinate).toHaveBeenCalledTimes(4);
+      expect(parseMocks.parsePrice).toHaveBeenCalledTimes(8);
+      parseMocks.parseCoordinate.mockClear();
+      parseMocks.parsePrice.mockClear();
+
+      await act(async () => {
+        vi.advanceTimersByTime(60_000);
+      });
+
+      expect(parseMocks.parseCoordinate).not.toHaveBeenCalled();
+      expect(parseMocks.parsePrice).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

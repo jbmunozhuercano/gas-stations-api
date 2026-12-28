@@ -37,28 +37,41 @@ import {
   normalizeSearchText,
 } from './utils/search';
 import { getCachedStations, setCachedStations } from './utils/stationCache';
-import { buildStationViews, type StationView } from './utils/stationView';
+import {
+  buildOpenStatusMap,
+  buildStationBases,
+  getFuelViews,
+  type StationView,
+} from './utils/stationView';
+import {
+  loadGasStationsMap,
+  preloadGasStationsMap,
+} from './utils/mapLoader';
 import { REQUEST_TIMEOUT_MS } from './constants/network';
 import { REGION_CENTERS } from './constants/regionCenters';
 import { stationsByRegionUrl } from './constants/ministryApi';
 
 import type { Station } from './types/station';
 
+function MapLoadingFallback(): JSX.Element {
+  return (
+    <div className="flex h-[54svh] min-h-[380px] w-full items-center justify-center border-y border-line bg-surface-muted sm:h-[500px] lg:h-[clamp(580px,70vh,700px)] lg:min-h-[580px] lg:rounded-panel lg:border lg:border-line">
+      <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 py-2 text-xs font-medium text-ink-soft shadow-float backdrop-blur-sm">
+        <span
+          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent"
+          aria-hidden="true"
+        />
+        Cargando mapa…
+      </span>
+    </div>
+  );
+}
+
 const GasStationsMap = dynamic(
-  () => import('./components/GasStationsMap').then((mod) => mod.default),
+  () => loadGasStationsMap().then((mod) => mod.default),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-[54svh] min-h-[380px] w-full items-center justify-center border-y border-line bg-surface-muted sm:h-[500px] lg:h-[clamp(580px,70vh,700px)] lg:min-h-[580px] lg:rounded-panel lg:border lg:border-line">
-        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 py-2 text-xs font-medium text-ink-soft shadow-float backdrop-blur-sm">
-          <span
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent"
-            aria-hidden="true"
-          />
-          Cargando mapa…
-        </span>
-      </div>
-    ),
+    loading: MapLoadingFallback,
   },
 );
 
@@ -246,14 +259,21 @@ export default function Home(): JSX.Element {
     return filterStationsBySearch(stations, searchTerm);
   }, [stations, searchTerm, useLocation, latitude, longitude, regionCode]);
 
+  const baseViews = useMemo(
+    () => buildStationBases(filteredStations),
+    [filteredStations],
+  );
+
   const stationViews = useMemo(
-    () =>
-      buildStationViews(filteredStations, {
-        priceKey: selectedFuel,
-        favorites,
-        now: referenceNow,
-      }),
-    [filteredStations, selectedFuel, favorites, referenceNow],
+    () => getFuelViews(baseViews, selectedFuel),
+    [baseViews, selectedFuel],
+  );
+
+  const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+
+  const openById = useMemo(
+    () => buildOpenStatusMap(stationViews, referenceNow),
+    [stationViews, referenceNow],
   );
 
   const handleStationClick = useCallback((station: Station) => {
@@ -293,6 +313,7 @@ export default function Home(): JSX.Element {
 
   const handleRegionChange = useCallback(
     (code: string) => {
+      if (code) preloadGasStationsMap();
       applyRegion(code);
       if (code) {
         writePreferences({ regionCode: code });
@@ -440,7 +461,7 @@ export default function Home(): JSX.Element {
     let sumLat = 0;
     let sumLon = 0;
     let count = 0;
-    for (const view of stationViews) {
+    for (const view of baseViews) {
       if (Number.isFinite(view.lat) && Number.isFinite(view.lon)) {
         sumLat += view.lat;
         sumLon += view.lon;
@@ -456,7 +477,7 @@ export default function Home(): JSX.Element {
       return { lat: regionCenter[0], lon: regionCenter[1] };
     }
     return { lat: 40.4168, lon: -3.7038 };
-  }, [useLocation, hasCoordinates, latitude, longitude, stationViews, regionCode]);
+  }, [useLocation, hasCoordinates, latitude, longitude, baseViews, regionCode]);
 
   const fallbackZoom = useMemo(() => {
     if (useLocation && hasCoordinates) return 12;
@@ -543,7 +564,11 @@ export default function Home(): JSX.Element {
           ref={headerRef}
         >
           <div className="flex items-center gap-2 lg:contents">
-            <Select regionCode={regionCode} setRegionCode={handleRegionChange} />
+            <Select
+              regionCode={regionCode}
+              setRegionCode={handleRegionChange}
+              onSelectionIntent={preloadGasStationsMap}
+            />
             <LocationButton
               onClick={handleLocationClick}
               loading={locationLoading}
@@ -597,6 +622,8 @@ export default function Home(): JSX.Element {
               focusedStation={focusedStation}
               focusNonce={focusNonce}
               onToggleFavorite={handleToggleFavorite}
+              favoriteIds={favoriteIds}
+              openById={openById}
             />
             <MapLegend />
           </div>
@@ -643,6 +670,8 @@ export default function Home(): JSX.Element {
           onStationClick={handleStationClick}
           onToggleFavorite={handleToggleFavorite}
           resetKey={regionCode}
+          favoriteIds={favoriteIds}
+          openById={openById}
         />
         {showEmptyState && (
           <div

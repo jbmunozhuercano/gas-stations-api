@@ -2,7 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { StationList } from '..';
 import type { Station } from '../../../types/station';
-import { buildStationViews } from '../../../utils/stationView';
+import {
+  buildOpenStatusMap,
+  buildStationBases,
+  getFuelViews,
+} from '../../../utils/stationView';
 
 const FIXED_NOW = new Date('2026-01-15T12:00:00Z');
 
@@ -96,16 +100,15 @@ function renderList(overrides: {
     averagePrice = 1.4,
     ...rest
   } = overrides;
-  const views = buildStationViews(stations, {
-    priceKey,
-    favorites,
-    now: FIXED_NOW,
-  });
+  const baseViews = buildStationBases(stations);
+  const views = getFuelViews(baseViews, priceKey);
   return render(
     <StationList
       {...defaultProps}
       stations={views}
       averagePrice={averagePrice}
+      favoriteIds={new Set(favorites)}
+      openById={buildOpenStatusMap(views, FIXED_NOW)}
       {...rest}
     />,
   );
@@ -356,16 +359,15 @@ describe('StationList long result limit', () => {
         ...station,
         Rótulo: `${station.Rótulo} nuevo`,
       }));
-    const views = buildStationViews(newStations, {
-      priceKey: 'Precio Gasolina 95 E5',
-      favorites: [],
-      now: FIXED_NOW,
-    });
+    const baseViews = buildStationBases(newStations);
+    const views = getFuelViews(baseViews, 'Precio Gasolina 95 E5');
     rerender(
       <StationList
         {...defaultProps}
         stations={views}
         searchTerm="station nuevo"
+        favoriteIds={new Set()}
+        openById={buildOpenStatusMap(views, FIXED_NOW)}
       />,
     );
 

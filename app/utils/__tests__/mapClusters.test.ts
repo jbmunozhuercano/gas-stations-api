@@ -4,7 +4,7 @@ import {
   getClusterDiameter,
   getClusterLabel,
 } from '../mapClusters';
-import { buildStationViews } from '../stationView';
+import { buildStationBases, getFuelViews } from '../stationView';
 import type { Station } from '../../types/station';
 
 const baseStation: Station = {
@@ -22,11 +22,7 @@ const baseStation: Station = {
 };
 
 function makeViews(stations: Station[]) {
-  return buildStationViews(stations, {
-    priceKey: 'Precio Gasolina 95 E5',
-    favorites: [],
-    now: new Date('2026-01-15T12:00:00Z'),
-  });
+  return getFuelViews(buildStationBases(stations), 'Precio Gasolina 95 E5');
 }
 
 describe('getClusterLabel', () => {

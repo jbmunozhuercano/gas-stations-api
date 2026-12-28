@@ -94,4 +94,5 @@ describe('QuickCommunities', () => {
       ).not.toBeInTheDocument();
     });
   });
+
 });

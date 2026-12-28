@@ -8,7 +8,7 @@ import {
   JSX,
 } from 'react';
 import type { Station } from '../../types/station';
-import type { StationView } from '../../utils/stationView';
+import type { LegacyStationView, StationView } from '../../utils/stationView';
 import { splitSchedule } from '../../utils/formatSchedule';
 import { formatDelta, formatPrice } from '../../utils/priceFormat';
 
@@ -22,6 +22,8 @@ interface StationListProps {
   onStationClick: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
   resetKey?: string;
+  favoriteIds?: ReadonlySet<string>;
+  openById?: ReadonlyMap<string, boolean | null>;
 }
 
 const INITIAL_VISIBLE = 50;
@@ -181,6 +183,8 @@ export const StationList = memo(function StationList({
   onStationClick,
   onToggleFavorite,
   resetKey,
+  favoriteIds,
+  openById,
 }: StationListProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canScroll, setCanScroll] = useState(false);
@@ -199,9 +203,19 @@ export const StationList = memo(function StationList({
     setVisibleLimit(INITIAL_VISIBLE);
   }, [searchTerm, useLocation, resetKey]);
 
+  const isFavoriteView = useCallback(
+    (view: StationView) =>
+      favoriteIds
+        ? favoriteIds.has(view.station.IDEESS)
+        : Boolean((view as LegacyStationView).isFavorite),
+    [favoriteIds],
+  );
+
   const sortedStations = useMemo(() => {
     return [...stations].sort((a, b) => {
-      if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
+      const favoriteA = isFavoriteView(a);
+      const favoriteB = isFavoriteView(b);
+      if (favoriteA !== favoriteB) return favoriteA ? -1 : 1;
 
       const nanA = !Number.isFinite(a.priceValue);
       const nanB = !Number.isFinite(b.priceValue);
@@ -210,13 +224,13 @@ export const StationList = memo(function StationList({
       if (nanB) return -1;
       return a.priceValue - b.priceValue;
     });
-  }, [stations]);
+  }, [stations, isFavoriteView]);
 
   const searchActive = searchTerm.trim() !== '' || useLocation;
 
   const favoriteStations = useMemo(
-    () => sortedStations.filter((s) => s.isFavorite),
-    [sortedStations],
+    () => sortedStations.filter((s) => isFavoriteView(s)),
+    [sortedStations, isFavoriteView],
   );
 
   // Desktop default view: show favorites in the right-side list until a search is made
@@ -322,8 +336,12 @@ export const StationList = memo(function StationList({
               priceText={view.priceText}
               priceValue={view.priceValue}
               averagePrice={averagePrice}
-              isOpen={view.isOpen}
-              isFavorite={view.isFavorite}
+              isOpen={
+                openById
+                  ? (openById.get(view.station.IDEESS) ?? null)
+                  : ((view as LegacyStationView).isOpen ?? null)
+              }
+              isFavorite={isFavoriteView(view)}
               onStationClick={onStationClick}
               onToggleFavorite={onToggleFavorite}
             />

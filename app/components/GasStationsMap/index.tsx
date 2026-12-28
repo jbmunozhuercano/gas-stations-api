@@ -18,14 +18,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { StationCard } from '../StationCard';
 import type { Station } from '../../types/station';
-import type { StationView } from '../../utils/stationView';
+import type { LegacyStationView, StationView } from '../../utils/stationView';
 import type { MarkerColor, ViewportBounds } from '../../utils/mapViewport';
 import {
   getFramingTarget,
   getMarkerColor,
   getStationsInBounds,
 } from '../../utils/mapViewport';
-import { parseCoordinate } from '../../utils/parseCoordinate';
 import {
   clusterStations,
   getClusterDiameter,
@@ -113,6 +112,8 @@ interface GasStationsMapProps {
   focusedStation: Station | null;
   focusNonce: number;
   onToggleFavorite: (ideess: string) => void;
+  favoriteIds?: ReadonlySet<string>;
+  openById?: ReadonlyMap<string, boolean | null>;
 }
 
 interface StationMarkerProps {
@@ -280,21 +281,25 @@ function MapViewportObserver({
 
 function MapController({
   focusedStation,
+  focusedLat,
+  focusedLon,
   focusNonce,
   markerRefs,
 }: {
   focusedStation: Station | null;
+  focusedLat: number | null;
+  focusedLon: number | null;
   focusNonce: number;
   markerRefs: React.RefObject<Map<string, L.Marker>>;
 }) {
   const map = useMap();
 
   useEffect(() => {
-    if (!focusedStation) return;
+    if (!focusedStation || focusedLat === null || focusedLon === null) return;
+    if (!Number.isFinite(focusedLat) || !Number.isFinite(focusedLon)) return;
 
-    const lat = parseCoordinate(focusedStation.Latitud);
-    const lon = parseCoordinate(focusedStation['Longitud (WGS84)']);
-    if (isNaN(lat) || isNaN(lon)) return;
+    const lat = focusedLat;
+    const lon = focusedLon;
 
     const key = focusedStation.IDEESS;
     let cancelled = false;
@@ -329,7 +334,7 @@ function MapController({
       }
       map.off('moveend', handleMoveEnd);
     };
-  }, [focusedStation, focusNonce, map, markerRefs]);
+  }, [focusedStation, focusedLat, focusedLon, focusNonce, map, markerRefs]);
 
   return null;
 }
@@ -346,6 +351,8 @@ const GasStationsMap = memo(function GasStationsMap({
   focusedStation,
   focusNonce,
   onToggleFavorite,
+  favoriteIds,
+  openById,
 }: GasStationsMapProps) {
   const markerRefs = useRef<Map<string, L.Marker>>(new Map());
   const [viewportBounds, setViewportBounds] = useState<ViewportBounds | null>(
@@ -451,6 +458,8 @@ const GasStationsMap = memo(function GasStationsMap({
       />
       <MapController
         focusedStation={focusedStation}
+        focusedLat={focusedView?.lat ?? null}
+        focusedLon={focusedView?.lon ?? null}
         focusNonce={focusNonce}
         markerRefs={markerRefs}
       />
@@ -463,8 +472,14 @@ const GasStationsMap = memo(function GasStationsMap({
 
         const view = cluster.stations[0];
         const isFocused = focusedIdeess === view.station.IDEESS;
+        const isOpen = openById
+          ? (openById.get(view.station.IDEESS) ?? null)
+          : ((view as LegacyStationView).isOpen ?? null);
+        const isFavorite = favoriteIds
+          ? favoriteIds.has(view.station.IDEESS)
+          : Boolean((view as LegacyStationView).isFavorite);
         const icon = getMarkerIcon(
-          getMarkerColor(view.isOpen, view.priceValue, averagePrice),
+          getMarkerColor(isOpen, view.priceValue, averagePrice),
           isFocused,
         );
 
@@ -476,8 +491,8 @@ const GasStationsMap = memo(function GasStationsMap({
             lon={view.lon}
             icon={icon}
             isFocused={isFocused}
-            isOpen={view.isOpen}
-            isFavorite={view.isFavorite}
+            isOpen={isOpen}
+            isFavorite={isFavorite}
             showDistance={showDistance}
             highlightFuelKey={selectedFuelKey}
             averagePrice={averagePrice}
