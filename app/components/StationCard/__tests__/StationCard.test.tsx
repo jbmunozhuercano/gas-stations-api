@@ -91,6 +91,54 @@ describe('StationCard schedule and Google Maps link', () => {
     expect(screen.getByText('Gasóleo Prem.')).toBeInTheDocument();
   });
 
+  it('shows the highlighted fuel as the main price and omits it from the detail grid', () => {
+    render(
+      <StationCard
+        station={mockStation}
+        highlightFuelKey="Precio Gasolina 95 E5"
+        averagePrice={1.5}
+      />,
+    );
+
+    expect(screen.getAllByText('Gasolina 95')).toHaveLength(1);
+    expect(screen.getByText('1,45€')).toBeInTheDocument();
+    expect(screen.getByText('−0,05 €')).toHaveClass('text-signal-green');
+    expect(
+      screen.getByTitle('Diferencia con la media (1,50 €)'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows N/D without a delta when the highlighted fuel has no price', () => {
+    const stationWithoutHighlightedPrice: Station = {
+      ...mockStation,
+      'Precio Gasolina 95 E5': '',
+    };
+    render(
+      <StationCard
+        station={stationWithoutHighlightedPrice}
+        highlightFuelKey="Precio Gasolina 95 E5"
+        averagePrice={1.5}
+      />,
+    );
+
+    expect(screen.getByText('N/D')).toBeInTheDocument();
+    expect(screen.queryByText('−0,05 €')).not.toBeInTheDocument();
+    expect(screen.queryByText('+0,05 €')).not.toBeInTheDocument();
+  });
+
+  it('omits the delta when the highlighted price matches the average', () => {
+    render(
+      <StationCard
+        station={mockStation}
+        highlightFuelKey="Precio Gasolina 95 E5"
+        averagePrice={1.45}
+      />,
+    );
+
+    expect(screen.queryByText('+0,00 €')).not.toBeInTheDocument();
+    expect(screen.queryByText('−0,00 €')).not.toBeInTheDocument();
+  });
+
   it('keeps the Google Maps link enabled when the station is closed', () => {
     const closedStation: Station = {
       ...mockStation,

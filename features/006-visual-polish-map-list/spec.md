@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto. No implementado. Parte de `feat/004-tailwind-redesign` (pendiente de merge/release) y de las mejoras de listado/mapa de esa rama. Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado en `feat/004-tailwind-redesign` (pendiente de merge/release). Parte de `feat/004-tailwind-redesign` y de las mejoras de listado/mapa de esa rama. Versión objetivo: siguiente minor posterior a `3.0.0`.
 
 ## Goal
 
@@ -90,4 +90,9 @@ Eliminar ruido visual y duplicidades en la interfaz, reforzar la lectura del map
 
 ## Verificación
 
-- Pendiente de implementación. Se documentarán capturas/geometría DOM y resultados de tests/lint/build al completar la feature.
+- `npm test -- --run`: 27 archivos y 189 tests en verde.
+- `npm run lint`: 0 errores (1 warning preexistente en `coverage/block-navigation.js`).
+- `npm run build`: compilación y comprobación TypeScript correctas.
+- Escritorio `1440×1000`: leyenda abierta por defecto sin solapamiento con zoom, atribución ni panel de lista; popup con combustible protagonista (`Gasolina 95`, `1,22€`) y delta (`−0,25 €`); marcador enfocado con halo estático/pulso y `z-index` destacado, sin aplicar filtro a la sombra; clusters circulares (`34×34`, `40×40`, `99+`, `border-radius: 999px`).
+- Móvil `390×844`: leyenda cerrada por defecto y apertura/cierre con `aria-expanded`; panel desplegado encima del botón sin tapar atribución ni barra fija; skeleton con cabecera y 4 filas `aria-hidden` durante una carga simulada, con un único `role="status"` (`Cargando gasolineras…`), desmontado al terminar.
+- `prefers-reduced-motion`: el pulso del halo queda en `animation-name: none` conservando el `drop-shadow` estático; sin errores en consola.

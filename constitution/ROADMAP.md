@@ -12,12 +12,14 @@ Stable production SPA with:
 - Favorite stations persisted in `localStorage`, shown in the list and map popup, sorted first
 - Desktop favorites-only panel when no search/location filter is active
 - Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection), local marker assets, OpenStreetMap attribution, accessible marker titles
-- Viewport-based marker rendering, `fitBounds` framing and focus/popup handling
+- Viewport-based marker rendering, `fitBounds` framing, focused-marker halo and focus/popup handling
+- Accessible map color legend (collapsible on mobile), circular clusters with `99+` label, and protagonist fuel price with average delta in popup
+- Skeleton placeholders for the station list while loading, with no duplicate live-region announcements
 - 50-station initial list limit with accessible «Ver más», CSS animations only (`prefers-reduced-motion` respected)
 - Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
-- Vitest + React Testing Library suite (169 tests) with coverage tooling
+- Vitest + React Testing Library suite (189 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -26,6 +28,7 @@ Delivered SDD features:
 - `003-rendering-performance` — implemented, merged via PR #39 and released in v2.6.1
 - `004-tailwind-redesign` — implemented on `feat/004-tailwind-redesign`
 - `005-search-url-preferences` — implemented on `feat/004-tailwind-redesign`
+- `006-visual-polish-map-list` — implemented on `feat/004-tailwind-redesign`
 
 ## Phase 1: Quality & Reliability
 
@@ -34,7 +37,7 @@ Delivered SDD features:
 - [ ] Add E2E tests for critical user flows
 - [ ] Implement error boundary for map component
 - [x] Loading, empty and error-with-retry states for data fetching and map placeholder
-- [ ] Add loading skeletons for better UX during data fetch
+- [x] Add loading skeletons for better UX during data fetch
 
 ## Phase 2: Enhanced Filtering
 

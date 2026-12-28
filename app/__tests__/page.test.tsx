@@ -3,7 +3,10 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Home from '../page';
 import { clearCommunitiesCache } from '../utils/communities';
-import { clearStationsCache } from '../utils/stationCache';
+import {
+  clearStationsCache,
+  getCachedStations,
+} from '../utils/stationCache';
 import { stationsByRegionUrl } from '../constants/ministryApi';
 import type { Station } from '../types/station';
 
@@ -76,6 +79,15 @@ async function selectAndalucia() {
   await userEvent.selectOptions(select, '01');
 }
 
+async function waitForStationsLoaded() {
+  await waitFor(() => {
+    expect(getCachedStations('01')).not.toBeNull();
+    expect(
+      screen.queryByText('Cargando gasolineras…'),
+    ).not.toBeInTheDocument();
+  });
+}
+
 function readStoredPreferences(): Record<string, unknown> | null {
   const raw = localStorage.getItem('gasStationsPreferences');
   return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
@@ -145,7 +157,7 @@ describe('Home UX and reliability', () => {
     render(<Home />);
 
     await selectAndalucia();
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
 
     const input = screen.getByLabelText(
       'Buscar por municipio, estación o código postal',
@@ -193,9 +205,17 @@ describe('Home UX and reliability', () => {
     expect(
       await screen.findByText('Cargando gasolineras…'),
     ).toBeInTheDocument();
+    expect(screen.getByTestId('station-list-skeleton')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(screen.getAllByRole('status')).toHaveLength(1);
 
     resolveStations?.(jsonResponse({ ListaEESSPrecio: mockStations }));
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
+    expect(
+      screen.queryByTestId('station-list-skeleton'),
+    ).not.toBeInTheDocument();
 
     // Force a new request by clearing the in-memory cache and selecting again.
     clearStationsCache();
@@ -217,7 +237,10 @@ describe('Home UX and reliability', () => {
     await waitFor(() => {
       expect(stationAttempts).toBe(3);
     });
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
+    expect(
+      screen.queryByTestId('station-list-skeleton'),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps the location button available after a geolocation error and retries', async () => {
@@ -237,7 +260,7 @@ describe('Home UX and reliability', () => {
 
     render(<Home />);
     await selectAndalucia();
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
 
     const locationButton = screen.getByRole('button', {
       name: 'Buscar gasolineras cerca de mí',
@@ -267,11 +290,9 @@ describe('Home UX and reliability', () => {
 
     await userEvent.click(locationButton);
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Mostrando gasolineras en un radio de/),
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText('A 3 km de tu ubicación'),
+    ).toBeInTheDocument();
     expect(
       await screen.findByRole('button', {
         name: 'Ver Estación A en el mapa',
@@ -285,7 +306,7 @@ describe('Home UX and reliability', () => {
     render(<Home />);
 
     await selectAndalucia();
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
 
     const fuelSelect = screen.getByLabelText(
       'Selecciona tipo de combustible',
@@ -315,7 +336,8 @@ describe('Home UX and reliability', () => {
     expect(
       screen.getByLabelText('Selecciona una comunidad autónoma'),
     ).toHaveValue('01');
-    expect(await screen.findByText(/2 gasolineras\./)).toBeInTheDocument();
+    await userEvent.type(input, 'estacion');
+    expect(await screen.findByText('2 estaciones')).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.filter(([input]) =>
         String(input).includes('FiltroCCAA'),
@@ -430,7 +452,7 @@ describe('Home UX and reliability', () => {
 
     await waitFor(() => expect(replaceSpy).toHaveBeenCalled());
     await selectAndalucia();
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
 
     await userEvent.selectOptions(
       screen.getByLabelText('Selecciona tipo de combustible'),
@@ -482,7 +504,7 @@ describe('Home UX and reliability', () => {
     expect(
       screen.getByLabelText('Selecciona tipo de combustible'),
     ).toHaveValue('Precio Gasoleo A');
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Limpiar todas las selecciones' }),
@@ -514,10 +536,27 @@ describe('Home UX and reliability', () => {
     await userEvent.click(quickChip);
 
     expect(await screen.findByTestId('map')).toBeInTheDocument();
-    await screen.findByText(/2 gasolineras\./);
+    await waitForStationsLoaded();
     expect(
       screen.queryByRole('region', { name: 'Comunidades frecuentes' }),
     ).not.toBeInTheDocument();
     expect(readStoredPreferences()?.regionCode).toBe('01');
+  });
+
+  it('shows the station count once in the list header without the removed toast', async () => {
+    mockMinistryFetch();
+    render(<Home />);
+
+    await selectAndalucia();
+    await waitForStationsLoaded();
+    await userEvent.type(
+      screen.getByLabelText('Buscar por municipio, estación o código postal'),
+      'estacion',
+    );
+
+    expect(await screen.findByText('2 estaciones')).toBeInTheDocument();
+    expect(screen.getAllByText('2 estaciones')).toHaveLength(1);
+    expect(screen.queryByText(/Encontradas:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Precio medio para/)).not.toBeInTheDocument();
   });
 });

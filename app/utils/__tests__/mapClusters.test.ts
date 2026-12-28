@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { clusterStations } from '../mapClusters';
+import {
+  clusterStations,
+  getClusterDiameter,
+  getClusterLabel,
+} from '../mapClusters';
 import { buildStationViews } from '../stationView';
 import type { Station } from '../../types/station';
 
@@ -24,6 +28,28 @@ function makeViews(stations: Station[]) {
     now: new Date('2026-01-15T12:00:00Z'),
   });
 }
+
+describe('getClusterLabel', () => {
+  it('keeps counts from 1 to 99', () => {
+    expect(getClusterLabel(1)).toBe('1');
+    expect(getClusterLabel(42)).toBe('42');
+    expect(getClusterLabel(99)).toBe('99');
+  });
+
+  it('caps counts above 99 at 99+', () => {
+    expect(getClusterLabel(100)).toBe('99+');
+    expect(getClusterLabel(1500)).toBe('99+');
+  });
+});
+
+describe('getClusterDiameter', () => {
+  it('returns a constant size for each label length', () => {
+    expect(getClusterDiameter('7')).toBe(34);
+    expect(getClusterDiameter('42')).toBe(34);
+    expect(getClusterDiameter('99+')).toBe(40);
+    expect(getClusterDiameter('1234')).toBe(46);
+  });
+});
 
 describe('clusterStations', () => {
   it('groups nearby stations at low zoom', () => {

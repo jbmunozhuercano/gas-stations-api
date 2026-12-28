@@ -28,6 +28,8 @@ import {
 import { parseCoordinate } from '../../utils/parseCoordinate';
 import {
   clusterStations,
+  getClusterDiameter,
+  getClusterLabel,
   type StationCluster,
 } from '../../utils/mapClusters';
 
@@ -47,7 +49,7 @@ const VIEWPORT_MARGIN_DEGREES = 0.02;
 const MOBILE_POPUP_PADDING: [number, number] = [16, 16];
 const DESKTOP_POPUP_PADDING: [number, number] = [24, 100];
 
-function createMarkerIcon(color: MarkerColor): L.Icon {
+function createMarkerIcon(color: MarkerColor, focused = false): L.Icon {
   return new L.Icon({
     iconUrl: `/leaflet/marker-${color}.svg`,
     shadowUrl: SHADOW_URL,
@@ -55,37 +57,47 @@ function createMarkerIcon(color: MarkerColor): L.Icon {
     iconAnchor: ICON_ANCHOR,
     popupAnchor: POPUP_ANCHOR,
     shadowSize: SHADOW_SIZE,
+    className: focused ? 'station-marker-focused' : undefined,
   });
 }
 
-const greenIcon = createMarkerIcon('green');
-const yellowIcon = createMarkerIcon('yellow');
-const redIcon = createMarkerIcon('red');
-const greyIcon = createMarkerIcon('grey');
-
 const MARKER_ICONS: Record<MarkerColor, L.Icon> = {
-  green: greenIcon,
-  yellow: yellowIcon,
-  red: redIcon,
-  grey: greyIcon,
+  green: createMarkerIcon('green'),
+  yellow: createMarkerIcon('yellow'),
+  red: createMarkerIcon('red'),
+  grey: createMarkerIcon('grey'),
 };
+
+const FOCUSED_MARKER_ICONS: Record<MarkerColor, L.Icon> = {
+  green: createMarkerIcon('green', true),
+  yellow: createMarkerIcon('yellow', true),
+  red: createMarkerIcon('red', true),
+  grey: createMarkerIcon('grey', true),
+};
+
+export function getMarkerIcon(
+  color: MarkerColor,
+  focused = false,
+): L.Icon {
+  return (focused ? FOCUSED_MARKER_ICONS : MARKER_ICONS)[color];
+}
 
 const clusterIconCache = new Map<string, L.DivIcon>();
 
-function getClusterIcon(count: number): L.DivIcon {
-  const label = count > 999 ? '999+' : String(count);
-  const cached = clusterIconCache.get(label);
+export function getClusterIcon(count: number): L.DivIcon {
+  const label = getClusterLabel(count);
+  const size = getClusterDiameter(label);
+  const cacheKey = `${label}:${size}`;
+  const cached = clusterIconCache.get(cacheKey);
   if (cached) return cached;
 
-  const width =
-    label.length >= 4 ? 54 : label.length === 3 ? 46 : label.length === 2 ? 40 : 34;
   const icon = L.divIcon({
     className: 'station-cluster-icon',
     html: `<span class="station-cluster">${label}</span>`,
-    iconSize: [width, 34],
-    iconAnchor: [width / 2, 17],
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
-  clusterIconCache.set(label, icon);
+  clusterIconCache.set(cacheKey, icon);
   return icon;
 }
 
@@ -108,10 +120,12 @@ interface StationMarkerProps {
   lat: number;
   lon: number;
   icon: L.Icon;
+  isFocused: boolean;
   isOpen: boolean | null;
   isFavorite: boolean;
   showDistance: boolean;
   highlightFuelKey: keyof Station;
+  averagePrice: number;
   popupPadding: [number, number];
   onToggleFavorite: (ideess: string) => void;
   registerMarker: (ideess: string, marker: L.Marker | null) => void;
@@ -122,10 +136,12 @@ const StationMarker = memo(function StationMarker({
   lat,
   lon,
   icon,
+  isFocused,
   isOpen,
   isFavorite,
   showDistance,
   highlightFuelKey,
+  averagePrice,
   popupPadding,
   onToggleFavorite,
   registerMarker,
@@ -147,6 +163,7 @@ const StationMarker = memo(function StationMarker({
       ref={setMarkerRef}
       title={label}
       alt={label}
+      zIndexOffset={isFocused ? 1000 : 0}
     >
       <Popup autoPanPaddingTopLeft={popupPadding}>
         <StationCard
@@ -155,6 +172,7 @@ const StationMarker = memo(function StationMarker({
           isFavorite={isFavorite}
           isOpen={isOpen}
           highlightFuelKey={highlightFuelKey}
+          averagePrice={averagePrice}
           onToggleFavorite={onToggleFavorite}
         />
       </Popup>
@@ -409,6 +427,8 @@ const GasStationsMap = memo(function GasStationsMap({
     [visibleStations, zoom],
   );
 
+  const focusedIdeess = focusedStation?.IDEESS ?? null;
+
   return (
     <MapContainer
       center={fallbackCenter}
@@ -442,10 +462,11 @@ const GasStationsMap = memo(function GasStationsMap({
         }
 
         const view = cluster.stations[0];
-        const icon =
-          MARKER_ICONS[
-            getMarkerColor(view.isOpen, view.priceValue, averagePrice)
-          ];
+        const isFocused = focusedIdeess === view.station.IDEESS;
+        const icon = getMarkerIcon(
+          getMarkerColor(view.isOpen, view.priceValue, averagePrice),
+          isFocused,
+        );
 
         return (
           <StationMarker
@@ -454,10 +475,12 @@ const GasStationsMap = memo(function GasStationsMap({
             lat={view.lat}
             lon={view.lon}
             icon={icon}
+            isFocused={isFocused}
             isOpen={view.isOpen}
             isFavorite={view.isFavorite}
             showDistance={showDistance}
             highlightFuelKey={selectedFuelKey}
+            averagePrice={averagePrice}
             popupPadding={
               isDesktop ? DESKTOP_POPUP_PADDING : MOBILE_POPUP_PADDING
             }

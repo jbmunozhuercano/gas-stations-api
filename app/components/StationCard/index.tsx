@@ -2,6 +2,8 @@ import { Fragment, JSX, memo } from 'react';
 import type { Station } from '../../types/station';
 import { isStationOpen } from '../../utils/stationHours';
 import { splitSchedule } from '../../utils/formatSchedule';
+import { formatDelta, formatPrice } from '../../utils/priceFormat';
+import { parsePrice } from '../../utils/stationView';
 
 interface StationCardProps {
   station: Station;
@@ -9,6 +11,7 @@ interface StationCardProps {
   isFavorite?: boolean;
   isOpen?: boolean | null;
   highlightFuelKey?: keyof Station;
+  averagePrice?: number;
   onToggleFavorite?: (ideess: string) => void;
 }
 
@@ -39,12 +42,30 @@ export const StationCard = memo(function StationCard({
   isFavorite = false,
   isOpen,
   highlightFuelKey,
+  averagePrice,
   onToggleFavorite,
 }: StationCardProps): JSX.Element {
   const stationIsOpen =
     isOpen === undefined ? isStationOpen(station.Horario) : isOpen;
   const scheduleLines = splitSchedule(station.Horario);
-  const isHighlighted = (key: keyof Station) => highlightFuelKey === key;
+  const highlightedFuel =
+    fuelRows.find(({ key }) => key === highlightFuelKey) ??
+    fuelRows.find(({ key }) => Boolean(station[key])) ??
+    fuelRows.find(({ key }) => key === 'Precio Gasolina 95 E5') ??
+    fuelRows[0];
+  const detailFuelRows = fuelRows.filter(
+    ({ key }) => key !== highlightedFuel.key,
+  );
+  const highlightedPrice = formatPrice(station[highlightedFuel.key]);
+  const highlightedPriceValue = parsePrice(station[highlightedFuel.key]);
+  const averagePriceText =
+    averagePrice !== undefined ? formatPrice(averagePrice) : null;
+  const highlightedDelta =
+    averagePrice !== undefined &&
+    Number.isFinite(averagePrice) &&
+    Number.isFinite(highlightedPriceValue)
+      ? formatDelta(highlightedPriceValue - averagePrice)
+      : null;
 
   return (
     <div className="flex w-full flex-col text-ink">
@@ -97,7 +118,34 @@ export const StationCard = memo(function StationCard({
         )}
       </div>
 
-      <dl className="grid grid-cols-[38%_62%] items-start">
+      <div className="mt-3 flex items-end justify-between gap-3 rounded-card border border-line bg-surface-subtle px-3 py-2.5">
+        <div className="min-w-0">
+          <p className="text-[0.65rem] font-medium text-ink-muted">
+            {highlightedFuel.label}
+          </p>
+          <p
+            className={`mt-0.5 font-mono text-2xl font-semibold leading-none tracking-[-0.03em] tabular-nums ${
+              highlightedPrice ? 'text-ink' : 'text-ink-muted'
+            }`}
+          >
+            {highlightedPrice ? `${highlightedPrice}€` : 'N/D'}
+          </p>
+        </div>
+        {highlightedDelta && (
+          <span
+            className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
+              highlightedDelta.tone === 'below'
+                ? 'text-signal-green'
+                : 'text-signal-red'
+            }`}
+            title={`Diferencia con la media (${averagePriceText} €)`}
+          >
+            {highlightedDelta.text}
+          </span>
+        )}
+      </div>
+
+      <dl className="mt-2 grid grid-cols-[38%_62%] items-start">
         <dt className={dtClass}>Municipio</dt>
         <dd className={ddClass}>{station.Municipio}</dd>
 
@@ -114,28 +162,13 @@ export const StationCard = memo(function StationCard({
           ))}
         </dd>
 
-        {fuelRows.map(({ key, label }) => {
-          const price = station[key];
-          const highlighted = isHighlighted(key);
+        {detailFuelRows.map(({ key, label }) => {
+          const priceText = formatPrice(station[key]);
           return (
             <Fragment key={key}>
-              <dt
-                className={
-                  highlighted
-                    ? `${dtClass} font-medium text-accent`
-                    : dtClass
-                }
-              >
-                {label}
-              </dt>
-              <dd
-                className={
-                  highlighted
-                    ? `${ddClass} font-semibold text-accent`
-                    : ddClass
-                }
-              >
-                {price ? `${price}€` : 'N/D'}
+              <dt className={dtClass}>{label}</dt>
+              <dd className={ddClass}>
+                {priceText ? `${priceText}€` : 'N/D'}
               </dd>
             </Fragment>
           );

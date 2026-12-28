@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { StationList } from '..';
 import type { Station } from '../../../types/station';
 import { buildStationViews } from '../../../utils/stationView';
@@ -82,6 +82,7 @@ function renderList(overrides: {
   favorites?: string[];
   searchTerm?: string;
   useLocation?: boolean;
+  loading?: boolean;
   onStationClick?: (station: Station) => void;
   onToggleFavorite?: (ideess: string) => void;
   stations?: Station[];
@@ -211,6 +212,38 @@ describe('StationList favorites', () => {
     expect(screen.getByText('+0,05 €')).toBeInTheDocument();
     expect(screen.getByText('−0,10 €')).toBeInTheDocument();
     expect(screen.getByText('+0,10 €')).toBeInTheDocument();
+  });
+
+  it('shows the location radius badge only when using location', () => {
+    renderList({ useLocation: true, searchTerm: '', averagePrice: 1.4 });
+    expect(
+      screen.getByText('A 3 km de tu ubicación'),
+    ).toBeInTheDocument();
+
+    cleanup();
+    renderList({ useLocation: false, averagePrice: 1.4 });
+    expect(
+      screen.queryByText('A 3 km de tu ubicación'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders an aria-hidden skeleton while loading', () => {
+    renderList({ loading: true });
+    const skeleton = screen.getByTestId('station-list-skeleton');
+    expect(skeleton).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      screen.queryByRole('button', {
+        name: /ver .* en el mapa/i,
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not render the skeleton when loading is false', () => {
+    renderList({ loading: false });
+    expect(
+      screen.queryByTestId('station-list-skeleton'),
+    ).not.toBeInTheDocument();
   });
 });
 

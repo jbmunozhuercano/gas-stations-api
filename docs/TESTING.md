@@ -57,8 +57,9 @@ This document outlines the recommended testing strategy for the gas-stations-api
 | `GasTypeSelector` | Renders fuel options; calls onChange with correct value |
 | `ClearButton` | Calls clearSelections on click |
 | `LocationButton` | Shows loading text; disabled when loading |
-| `LocationInfo` | Auto-dismisses after 3s; displays correct info |
-| `StationCard` | Renders station details; shows distance when provided; Google Maps link has correct target |
+| `MapLegend` | Opens/closes with `aria-expanded`/`aria-controls`; renders all four color meanings |
+| `StationCard` | Renders protagonist fuel price and delta; shows distance when provided; Google Maps link has correct target |
+| `StationList` | Renders station counts/media, location-radius badge and loading skeleton |
 | `Header` | Renders title; displays formatted date |
 
 ### 4. API Route Tests

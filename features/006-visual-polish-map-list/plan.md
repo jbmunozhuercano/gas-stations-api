@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto. No implementado. Detalle de requisitos en `spec.md`. Depende de `004-tailwind-redesign`.
+Implementado en `feat/004-tailwind-redesign`. Detalle de requisitos en `spec.md`. Depende de `004-tailwind-redesign`.
 
 ## Dependencia
 
@@ -32,8 +32,8 @@ Asume el diseño Tailwind v4 y los componentes actuales: `StationList` con cabec
   - Botón `type="button"` con `aria-expanded` y `aria-controls`; panel con `id` estable y texto alternativo; no depende solo del color.
   - Estilos Tailwind: superficie `bg-surface/95`, borde `border-line`, sombra `shadow-float`, `text-[0.68rem]`, z-index por encima de controles Leaflet pero por debajo de popups/pinzas.
 - En `app/page.tsx`, envolver `<GasStationsMap />` en un contenedor `relative` y renderizar `<MapLegend />` como hermano superpuesto:
-  - Escritorio: `absolute left-3 bottom-3 z-[1000]`.
-  - Móvil: botón compacto en la misma esquina; el panel desplegable no tapa atribución ni barra fija.
+  - Escritorio: `absolute bottom-3 left-3 z-[1005]`, con panel abierto por defecto.
+  - Móvil: botón compacto en la misma esquina; el panel desplegable se apila encima mediante `flex-col-reverse` y no tapa atribución ni barra fija.
 - Alternativa si el wrapper afecta al sizing de Leaflet: mantener las clases de altura en el wrapper y pasar `h-full w-full` al `MapContainer`; verificar en navegador antes de cerrar la tarea.
 
 ### 3. Halo del marcador enfocado

@@ -6,7 +6,7 @@ import { InputField } from './components/InputField';
 import { GasTypeSelector } from './components/GasTypeSelector';
 import { LocationButton } from './components/LocationButton';
 import { ClearButton } from './components/ClearButton';
-import { LocationInfo } from './components/LocationInfo';
+import { MapLegend } from './components/MapLegend';
 import { QuickCommunities } from './components/QuickCommunities';
 import { StationList } from './components/StationList';
 import { useGeolocation } from './hooks/useGeolocation';
@@ -584,19 +584,22 @@ export default function Home(): JSX.Element {
         )}
 
         {showMap ? (
-          <GasStationsMap
-            stations={stationViews}
-            centerLat={center.lat}
-            centerLon={center.lon}
-            showDistance={showDistance}
-            fallbackZoom={fallbackZoom}
-            viewKey={mapViewKey}
-            averagePrice={averagePrice}
-            selectedFuelKey={selectedFuel}
-            focusedStation={focusedStation}
-            focusNonce={focusNonce}
-            onToggleFavorite={handleToggleFavorite}
-          />
+          <div className="relative">
+            <GasStationsMap
+              stations={stationViews}
+              centerLat={center.lat}
+              centerLon={center.lon}
+              showDistance={showDistance}
+              fallbackZoom={fallbackZoom}
+              viewKey={mapViewKey}
+              averagePrice={averagePrice}
+              selectedFuelKey={selectedFuel}
+              focusedStation={focusedStation}
+              focusNonce={focusNonce}
+              onToggleFavorite={handleToggleFavorite}
+            />
+            <MapLegend />
+          </div>
         ) : (
           <div className="relative flex h-[54svh] min-h-[380px] w-full items-center justify-center overflow-hidden border-y border-line bg-surface-subtle px-4 py-10 sm:h-[500px] lg:h-[clamp(580px,70vh,700px)] lg:min-h-[580px] lg:rounded-panel lg:border lg:border-line">
             <div className="flex max-w-sm flex-col items-center text-center">
@@ -636,6 +639,7 @@ export default function Home(): JSX.Element {
           useLocation={useLocation}
           selectedFuelLabel={selectedFuelLabel}
           averagePrice={averagePrice}
+          loading={loading}
           onStationClick={handleStationClick}
           onToggleFavorite={handleToggleFavorite}
           resetKey={regionCode}
@@ -658,14 +662,6 @@ export default function Home(): JSX.Element {
               </button>
             )}
           </div>
-        )}
-        {!loading && filteredStations.length > 0 && (
-          <LocationInfo
-            count={filteredStations.length}
-            useLocation={useLocation}
-            selectedFuelLabel={selectedFuelLabel}
-            averagePrice={averagePrice}
-          />
         )}
       </div>
     </main>

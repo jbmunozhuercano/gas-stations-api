@@ -11,6 +11,16 @@ const CLUSTER_CELL_SIZE = 56;
 const MIN_CLUSTER_ZOOM = 15;
 const TILE_SIZE = 256;
 
+export function getClusterLabel(count: number): string {
+  return count > 99 ? '99+' : String(count);
+}
+
+export function getClusterDiameter(label: string): number {
+  if (label.length >= 4) return 46;
+  if (label.length === 3) return 40;
+  return 34;
+}
+
 function projectToPixels(
   lat: number,
   lon: number,

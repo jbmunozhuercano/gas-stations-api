@@ -10,6 +10,7 @@ import {
 import type { Station } from '../../types/station';
 import type { StationView } from '../../utils/stationView';
 import { splitSchedule } from '../../utils/formatSchedule';
+import { formatDelta, formatPrice } from '../../utils/priceFormat';
 
 interface StationListProps {
   stations: StationView[];
@@ -17,6 +18,7 @@ interface StationListProps {
   useLocation: boolean;
   selectedFuelLabel: string;
   averagePrice: number;
+  loading?: boolean;
   onStationClick: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
   resetKey?: string;
@@ -34,19 +36,6 @@ interface StationListItemProps {
   isFavorite: boolean;
   onStationClick: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
-}
-
-function formatDelta(
-  delta: number,
-): { text: string; tone: 'below' | 'above' } | null {
-  const rounded = Math.round(delta * 100) / 100;
-  if (!Number.isFinite(rounded) || rounded === 0) return null;
-
-  const absolute = Math.abs(rounded).toFixed(2).replace('.', ',');
-  return {
-    text: `${rounded < 0 ? '−' : '+'}${absolute} €`,
-    tone: rounded < 0 ? 'below' : 'above',
-  };
 }
 
 const StationListItem = memo(function StationListItem({
@@ -130,9 +119,7 @@ const StationListItem = memo(function StationListItem({
                     ? 'text-signal-green'
                     : 'text-signal-red'
                 }`}
-                title={`Diferencia con la media (${averagePrice
-                  .toFixed(2)
-                  .replace('.', ',')} €)`}
+                title={`Diferencia con la media (${formatPrice(averagePrice)} €)`}
               >
                 {delta.text}
               </span>
@@ -148,12 +135,49 @@ const StationListItem = memo(function StationListItem({
   );
 });
 
+function StationListSkeleton(): JSX.Element {
+  return (
+    <div
+      data-testid="station-list-skeleton"
+      aria-hidden="true"
+      className="flex flex-col gap-2.5 px-4 pb-[calc(var(--nav-h,84px)_+_1.25rem)] pt-4 sm:px-6 lg:absolute lg:right-4 lg:top-[calc(var(--nav-h,60px)_+_1.5rem)] lg:z-[1000] lg:max-h-[calc(100%_-_var(--nav-h,60px)_-_3rem)] lg:w-[348px] lg:gap-2 lg:overflow-y-auto lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-3 lg:pb-3 lg:shadow-pop lg:backdrop-blur-md lg:[scrollbar-width:none]"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-line pb-2.5 lg:sticky lg:top-0 lg:z-10 lg:-mx-3 lg:-mt-3 lg:rounded-t-panel lg:bg-surface/95 lg:px-3 lg:pb-2.5 lg:pt-3 lg:backdrop-blur-md">
+        <div className="h-3.5 w-20 rounded-full bg-surface-muted motion-safe:animate-pulse" />
+        <div className="flex flex-col items-end gap-1.5">
+          <div className="h-2.5 w-28 rounded-full bg-surface-muted motion-safe:animate-pulse" />
+          <div className="h-2 w-16 rounded-full bg-surface-muted motion-safe:animate-pulse" />
+        </div>
+      </div>
+      {Array.from({ length: 4 }, (_, index) => (
+        <div
+          key={index}
+          className="flex shrink-0 items-stretch gap-2.5 rounded-card border border-line bg-surface p-3"
+        >
+          <div className="h-8 w-8 shrink-0 self-center rounded-full bg-surface-muted motion-safe:animate-pulse" />
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <div className="h-3 w-3/5 rounded-full bg-surface-muted motion-safe:animate-pulse" />
+              <div className="h-2 w-2/5 rounded-full bg-surface-muted motion-safe:animate-pulse" />
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <div className="h-3 w-12 rounded-full bg-surface-muted motion-safe:animate-pulse" />
+              <div className="h-2 w-8 rounded-full bg-surface-muted motion-safe:animate-pulse" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export const StationList = memo(function StationList({
   stations,
   searchTerm,
   useLocation,
   selectedFuelLabel,
   averagePrice,
+  loading = false,
   onStationClick,
   onToggleFavorite,
   resetKey,
@@ -211,7 +235,7 @@ export const StationList = memo(function StationList({
     : `${itemCount} ${itemCount === 1 ? 'estación' : 'estaciones'}`;
   const averageLabel =
     Number.isFinite(averagePrice) && averagePrice > 0
-      ? averagePrice.toFixed(2).replace('.', ',')
+      ? formatPrice(averagePrice)
       : null;
 
   const checkScroll = useCallback(() => {
@@ -240,6 +264,8 @@ export const StationList = memo(function StationList({
     setVisibleLimit((limit) => limit + VISIBLE_STEP);
   }, []);
 
+  if (loading) return <StationListSkeleton />;
+
   return (
     <>
       {isVisible && (
@@ -249,8 +275,15 @@ export const StationList = memo(function StationList({
           onScroll={handleScroll}
         >
           <div className="flex items-center justify-between gap-3 border-b border-line pb-2.5 lg:sticky lg:top-0 lg:z-10 lg:-mx-3 lg:-mt-3 lg:rounded-t-panel lg:bg-surface/95 lg:px-3 lg:pb-2.5 lg:pt-3 lg:backdrop-blur-md">
-            <span className="shrink-0 text-[0.72rem] font-semibold tracking-[-0.01em] text-ink">
-              {countLabel}
+            <span className="flex min-w-0 flex-col items-start gap-1">
+              <span className="shrink-0 text-[0.72rem] font-semibold tracking-[-0.01em] text-ink">
+                {countLabel}
+              </span>
+              {useLocation && (
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.62rem] font-medium leading-4 text-accent">
+                  A 3 km de tu ubicación
+                </span>
+              )}
             </span>
             <span className="flex min-w-0 flex-col items-end text-right">
               <span className="flex min-w-0 items-center gap-1 text-[0.66rem] font-medium text-ink-soft">

@@ -1,172 +1,182 @@
-# Ruta Editorial
+# Design System
 
 ## Overview
 
-A warm, editorial design system inspired by Spanish road bulletins, service-station signage and printed route atlases. Ruta Editorial pairs a paper-and-ink palette with high-contrast display typography, monospaced data labels, hard offset shadows and road-marking stripes. The interface remains map-first and data-dense, but presents fuel prices like a crisp printed road guide rather than a generic dashboard.
+A light, map-first design for comparing Spanish fuel prices. The interface pairs a calm neutral canvas with a single teal accent, generous rounded surfaces and compact mono data labels. It is intentionally data-dense, but keeps the map, station list and selected-station popup clearly separated through spacing, subtle borders and soft elevation.
 
-The visual language is intentionally flat and tactile: no gradients on UI surfaces, no blurred shadows and no rounded cards. Depth comes from solid ink borders and hard offset shadows (`shadow-brutal*`), while the atlas grid and coloured pin markers keep the map legible.
+All styling is Tailwind CSS v4 with CSS-first tokens in `app/globals.css`. Components use utility classes directly in JSX; there are no CSS Modules or `tailwind.config.js` files.
 
 ## Colors
 
-All tokens live in `app/globals.css` inside `@theme inline` and are consumed as Tailwind utilities (`bg-paper`, `text-ink`, `border-flame`, `shadow-brutal`, etc.).
+Tokens live in `app/globals.css` inside `@theme inline` and are consumed as Tailwind utilities (`bg-surface`, `text-ink`, `border-line`, `bg-accent`, `text-signal-green`, etc.).
 
 ### Surfaces & Ink
 
-- **Paper** (`paper` `#f4efe3`): page background, cards, popups, light button surfaces.
-- **Paper Soft** (`paper-soft` `#fbf8f0`): form controls, station list tickets.
-- **Paper Deep** (`paper-deep` `#e7ddc9`): SEO/prefooter band, mobile filter bar tint.
-- **Ink** (`ink` `#151813`): header/footer backgrounds, primary text, all borders, hard shadows.
-- **Ink Soft** (`ink-soft` `#3f453b`): long-form body copy and map attribution.
-- **Ink Muted** (`ink-muted` `#697062`): captions, schedule text, placeholder copy, inactive icons.
+- **Canvas** (`canvas` `#f6f7f6`): page background.
+- **Surface** (`surface` `#ffffff`): cards, controls, map overlays and popups.
+- **Surface Muted** (`surface-muted` `#eef1ef`): placeholders, map background, hover fills.
+- **Surface Subtle** (`surface-subtle` `#f9faf9`): popup price block and subtle hover surfaces.
+- **Line** (`line` `#e3e8e5`): default borders and dividers.
+- **Line Strong** (`line-strong` `#c9d2cd`): hover borders and stronger separation.
+- **Ink** (`ink` `#101815`): primary text.
+- **Ink Soft** (`ink-soft` `#3f4c46`): secondary copy and controls.
+- **Ink Muted** (`ink-muted` `#526071`): captions, metadata and inactive text.
+- **Ink Faint** (`ink-faint` `#788591`): decorative icons and lowest-emphasis UI.
 
-### Accents
+### Accents & Signals
 
-- **Flame** (`flame` `#ef5a28`): primary accent — headline highlights, icons, focus rings, open/active borders, favourite state.
-- **Flame Dark** (`flame-dark` `#bd3d12`): small accent text on light surfaces (eyebrows, attribution links) where extra contrast is needed.
-- **Citrus** (`citrus` `#d8f36a`): price badges, selection/hover highlights, compass disc, active labels.
-- **Sage** (`sage` `#dce5cd`): map placeholder surface, desktop station-list panel, map background while tiles load.
-- **Sage Deep** (`sage-deep` `#8fa07a`): secondary green accent for borders/icons.
-
-### Map Signals
-
-- **Signal Green** (`signal-green` `#2f7d4a`): marker below average price.
-- **Signal Yellow** (`signal-yellow` `#d9a51f`): marker at average price.
-- **Signal Red** (`signal-red` `#cf3f2f`): marker above average price; error alert background.
-- **Signal Grey** (`signal-grey` `#7e877b`): marker for closed stations (when opening hours are known).
-
-Marker SVGs (`public/leaflet/marker-{green,yellow,red,grey}.svg`) use the signal fill, `#151813` outline and `#f4efe3` inner dot.
+- **Accent** (`accent` `#0f766e`): primary actions, focus rings, active controls, selected marker halo and clusters.
+- **Accent Hover** (`accent-hover` `#115e59`): hover state for accent surfaces.
+- **Accent Soft** (`accent-soft` `#e6f4f1`): location-radius badge and soft accent fills.
+- **Signal Green** (`signal-green` `#15803d`): open/cheaper-than-average marker and negative price delta.
+- **Signal Yellow** (`signal-yellow` `#b45309`): open/equal-to-average marker.
+- **Signal Red** (`signal-red` `#b91c1c`): open/more-expensive-than-average marker, error text, closed badge and positive price delta.
+- **Signal Grey** (`signal-grey` `#788591`): closed-station marker.
 
 ## Typography
 
-Fonts are loaded with `next/font/google` in `app/layout.tsx` (`display: 'swap'`, `latin` subset):
+Fonts are loaded with `next/font` in `app/layout.tsx` and exposed as `--font-geist` and `--font-geist-mono`:
 
-- **Display**: Bricolage Grotesque (`--font-bricolage`, weights 400/600/700/800) — uppercase headlines, section titles, station names, prices in list cards.
-- **Body**: Instrument Sans (`--font-instrument`, weights 400/500/600/700) — paragraphs, form labels, map popups, SEO copy.
-- **Mono**: DM Mono (`--font-dm-mono`, weights 400/500) — eyebrows, metadata, buttons, selects, prices, captions, attribution.
+- **Display / Sans**: Geist (`font-sans`) — headings, station names, controls and body copy.
+- **Mono**: Geist Mono (`font-mono`) — prices, deltas, schedules, counts and compact metadata.
 
-Type scale (base `1rem = 16px`, `18px` from `768px` up):
+Type scale (base `1rem = 16px`):
 
-- **Hero**: Bricolage Grotesque 2rem/0.95 (mobile 1.35rem, sm 1.75rem), weight 800, uppercase, tracking -0.035em.
-- **Section Title**: Bricolage Grotesque 1.85rem/0.95 (sm 2.5rem), weight 800, uppercase, tracking -0.04em.
-- **Card / Station Title**: Bricolage Grotesque 0.9rem/1.05–1.1, weight 700–800, uppercase.
-- **Body**: Instrument Sans 0.95rem–1rem/1.6–1.75, weight 400.
-- **Form Control / Button**: DM Mono 0.68rem (lg 0.72rem), weight 500, uppercase, tracking 0.02em–0.1em.
-- **Meta / Caption**: DM Mono 0.54rem–0.68rem, uppercase, tracking 0.08em–0.24em.
+- **Header title**: `1.15rem` mobile, `1.35rem` from `sm`, semibold, tight tracking.
+- **Section heading**: `1.125rem` mobile, `1.25rem` from `sm`.
+- **Station name**: `0.875rem` in list items, `0.98rem` in popup cards, semibold.
+- **Body / helper**: `0.75rem`–`0.875rem` with relaxed line height.
+- **Data / captions**: `0.62rem`–`0.72rem` mono; prices use `tabular-nums`.
+- **Popup protagonist price**: `1.5rem` mono, semibold.
 
-## Elevation
+## Radius & Elevation
 
-Elevation is expressed with hard, unblurred ink shadows offset down-right:
+Tokens:
 
-- `shadow-brutal-sm`: `2px 2px 0 0 #151813` — form controls, badges, small buttons, tags, station tickets.
-- `shadow-brutal`: `4px 4px 0 0 #151813` — map frame, filter bar, popups, toasts, errors, desktop station panel.
-- `shadow-brutal-lg`: `7px 7px 0 0 #151813` — hero placeholder card and primary empty/placeholder focal cards.
+- **Control** (`rounded-control`): `10px` — buttons, inputs, selects, icon buttons.
+- **Card** (`rounded-card`): `14px` — list items, popup wrapper, alert and info cards.
+- **Panel** (`rounded-panel`): `18px` — map frame, filter bar, desktop station panel.
+- **Pills / circles**: `rounded-full` — legend button, status badges, marker pins and clusters.
 
-No `box-shadow` blur is used for UI surfaces. Leaflet controls use a 3px hard shadow; popups use a 5px hard shadow.
+Shadows:
+
+- `shadow-card`: subtle resting shadow for small surfaces.
+- `shadow-float`: floating filter bar, legend and desktop list panel.
+- `shadow-pop`: map popup, empty state and higher-elevation overlays.
 
 ## Components
 
 ### Header
 
-Full-width ink block with a 2px ink bottom border and a 6px `bg-road-bands` stripe (flame/paper/citrus/ink repeating road segments). Left: flame square icon with a citrus offset shadow, mono eyebrow `BOLETÍN DE RUTA · ESPAÑA`, and display H1 with flame/citrus highlights. Right: bordered date stamp with pulsing citrus dot. Content width capped at 1500px.
+White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, `Precios de combustible en España` title with muted secondary words, and a hidden-on-mobile subtitle. Right: pill with a green status dot and today's date (`Actualizado`).
 
 ### Map Frame & Placeholder
 
-Map container: `h-[54svh] min-h-[380px]` on mobile, `500px` from `sm`, `clamp(620px, 76vh, 820px)` with `min-h-[620px]` from `lg`; 2px ink border and `shadow-brutal` from `lg`. On desktop the frame sits inside a `calc(100%-2.5rem)` max-width 1500px row.
-
-Before a community is selected, the placeholder uses sage background, `bg-atlas-grid` (30px grid), oversized decorative rings, a circular citrus compass badge (`N`), a small `Ruta ES · 01` tag and a centered paper card with flame eyebrow, display headline (`TU PRÓXIMA PARADA` with citrus highlight) and instruction copy.
+- Map: `h-[54svh] min-h-[380px]` on mobile, `500px` from `sm`, `clamp(580px, 70vh, 700px)` with `min-h-[580px]` from `lg`; rounded bordered frame on desktop.
+- Before selecting a community: muted surface with centered map illustration, `Mapa interactivo` eyebrow, instruction heading and `QuickCommunities` chips for frequent regions.
+- Map wrapper is `relative` so the legend can overlay it as a sibling of `GasStationsMap`.
 
 ### Filter Bar
 
-Mobile: fixed bottom (`bottom: var(--keyboard-inset, 0px)`), full width, 2px ink top border, translucent `paper-deep/95` with backdrop blur; wraps into rows of two controls plus a full-width clear button. Desktop (`lg`): absolutely positioned at top center of the map (`top-7`), paper/95 backdrop, 2px ink border, `shadow-brutal`, single row with 8px gaps.
-
-- Controls: height 42px (46px desktop), 2px ink border, mono uppercase text, 2px hard shadow.
-- Selects: `paper-soft` background, hover `citrus`, custom chevron via the `select-chevron` utility, `pe-8 ps-3` padding.
-- Input: same surface, `240px` wide on desktop; placeholder `Municipio, estación o C.P.` and accessible label `Buscar por municipio, estación o código postal`. When it has text and is enabled, shows a 32px inline «X» clear button (`Limpiar búsqueda`) that clears only the search, keeping community, fuel, favorites and loaded stations.
-- Location button: ink background, paper text/icon; hover flame; disabled reduces opacity to 50% and blocks cursor.
-- Clear button: `paper-soft` with inline eraser SVG and visible `Limpiar` label at all breakpoints; clears all selections including the remembered community.
-- Disabled controls use `opacity-50` and `cursor-not-allowed` until a community is chosen.
+- Mobile: fixed at the bottom above `--keyboard-inset`, full width, surface/95 blur, top border and soft shadow; controls wrap in rows.
+- Desktop (`lg`): floating top-center inside the map row, rounded panel, surface/95 blur, border and `shadow-float`.
+- Controls use `rounded-control`, hairline borders and compact mono/sans labels. Clear controls provide visible text; selects use the `select-chevron` utility.
+- Controls remain disabled until a community is selected. The fixed bar height is exposed as `--nav-h` so list and controls avoid it.
 
 ### Shared State, Preferences & Quick Communities
 
-- The view is shareable through `ccaa`, `q` and `fuel` query parameters (`history.replaceState`, preserving unrelated params/hash; never serializes coordinates or geolocation).
-- URL values take precedence over versioned `localStorage` preferences (`gasStationsPreferences`) for last community and fuel; clearing all selections removes the remembered community but keeps the preferred fuel.
-- In the initial placeholder, a «Comunidades frecuentes» section shows native chip buttons for Madrid, Cataluña, Andalucía and Comunitat/Comunidad Valenciana resolved against the real communities catalog. Chips are hidden while loading, on catalog failure, and after a community is selected.
+- Shareable URL state uses `ccaa`, `q` and `fuel` with `replaceState`; never serializes coordinates.
+- URL values take precedence over versioned `localStorage` preferences (`gasStationsPreferences`) for community and fuel.
+- Quick community chips resolve against the real region catalog and disappear once a community is active or while loading.
 
 ### Station List & Tickets
 
-- Mobile: flows below the map; bottom padding accounts for `--nav-h` so the fixed filter bar never hides the last item.
-- Desktop: absolute overlay on the map's right edge (`right-7`, top offset `calc(var(--nav-h) + 2.25rem)`), width 366px, sage background, 2px ink border, `shadow-brutal`, internal scroll up to `calc(100% - var(--nav-h) - 6rem)`.
-- Ticket item: `paper-soft` card, 2px ink border, `shadow-brutal`, hover lift `-2px`; favourite square button on the left (flame when active); station name in display bold, schedule in mono caption; price badge in citrus with mono text (dashed muted `N/D` when missing). Closed stations get a small flame `Cerrada` label.
-- "Ver más gasolineras" button: ink background, paper text, full width, hover flame.
-- Scroll hint: sticky bottom gradient with bouncing arrow (CSS animation).
+- Mobile: flows below the map; bottom padding includes `--nav-h`.
+- Desktop: absolutely positioned overlay on the map's right edge (`lg:right-4`, `lg:top-[calc(var(--nav-h)+1.5rem)]`), `348px` wide, surface/95 blur, panel radius, border and `shadow-pop`; internal scroll with hidden scrollbar.
+- List header: station count, selected fuel ordering label and average price; when location filtering is active, shows a compact accent-soft badge `A 3 km de tu ubicación` without repeating count/media in a second live region.
+- Ticket: white card, hairline border, `rounded-card`, hover border/surface change; favourite heart button on the left; station name and schedule; right-aligned mono price and delta (`−` green / `+` red) or muted `N/D`.
+- Search/location results are sorted by favourites first, then price; initial list limit is 50 with a full-width `Ver más` button.
+- When no search or location filter is active, the desktop panel shows favourites only (or stays hidden when empty).
 
-### Map Popup
+### Loading Skeletons
 
-Leaflet popup restyled to match tickets: 286px wrapper, `paper` surface, 2px ink border, 5px hard ink shadow, square corners; 256px content with 14px margin; close button is a 26px citrus square with ink border and hover flame. Popup content is `StationCard`: display station name, monospace/label definition list with dashed ink dividers, optional closed badge, favourite button, and a full-width ink "Google Maps" action link with external arrow.
+- While `loading` is true, `StationList` renders a `data-testid="station-list-skeleton"` container with `aria-hidden="true"`.
+- The skeleton mirrors the real list placement (mobile document flow, desktop right overlay), with placeholder header bars and four ticket-shaped rows (heart, two text lines, price block).
+- Placeholders use `bg-surface-muted` with `motion-safe:animate-pulse`; reduced motion disables the pulse.
+- The page's existing `Cargando gasolineras…` overlay remains the only `role="status"` and announces loading.
 
-`autoPanPaddingTopLeft` is responsive: `112px` top padding on desktop (`≥1024px`) so popups never sit under the floating filter bar; `16px` on mobile. This is configured in `GasStationsMap` constants `DESKTOP_POPUP_PADDING` / `MOBILE_POPUP_PADDING`.
+### Map Legend
 
-### Location Info Toast
+- `MapLegend` sits over the bottom-left of the map (`z-[1005]`) using a `flex flex-col-reverse` stack: the toggle stays anchored at the map corner and the panel opens above it.
+- Toggle: pill button with border, surface/95 blur, `shadow-float`, `aria-expanded` and `aria-controls="map-legend-panel"`.
+- Open by default on desktop (`matchMedia('(min-width: 1024px)')`) and closed on mobile; reacts to media-query changes.
+- Panel: four entries with colored dots (`signal-green`, `signal-yellow`, `signal-red`, `signal-grey`) and full text labels:
+  - `Abierta · precio inferior a la media`
+  - `Abierta · precio igual a la media`
+  - `Abierta · precio superior a la media`
+  - `Cerrada`
+- Geometry keeps the legend clear of zoom controls (top-left), OpenStreetMap attribution (bottom-right), desktop list panel (right) and mobile fixed filter bar (bottom).
 
-Floating ink panel (`paper` text) with 2px ink border and `shadow-brutal`; fixed above the mobile filter bar on small screens, absolutely bottom-centered on desktop. Counts and average price are mint/citrus mono highlights. Auto-hides after 5 seconds.
+### Map Markers, Focus Halo & Clusters
+
+- Markers use local SVGs colored by `getMarkerColor`: green below average, yellow equal, red above, grey closed.
+- The selected station marker renders with a cached focused icon and class `station-marker-focused`, plus a higher Leaflet `zIndexOffset`.
+- Halo styling is scoped to `.leaflet-marker-icon.station-marker-focused` (never the shadow): white inner drop shadow plus an accent outer glow. The `marker-focus` pulse animates the glow for 1.8s; `prefers-reduced-motion: reduce` disables the animation while retaining the static glow.
+- Clusters are true circles: `aspect-ratio: 1`, equal icon size/anchor and flex-centered mono label. Labels use `99+` above 99; diameter grows with label length (`34px`, `40px`, `46px`). Icons are cached by label/size, hover scales `1.06`, and clicking keeps `fitBounds` with `maxZoom: 16`.
+
+### Map Popup & Protagonist Price
+
+- Popup: white rounded card, hairline border, `shadow-pop`, 290px wrapper / 256px content; close button is a 24px circular surface button overlapping the top-right corner.
+- Popup renders `StationCard`: station name as heading, optional closed badge, favourite button and `Google Maps` action.
+- Protagonist block: selected fuel label over a large mono price (`1.5rem`, tabular figures) or `N/D`, with an optional delta versus the average using `−` green / `+` red and a tooltip showing the average value. The protagonist fuel is omitted from the detail grid to avoid duplication.
+- Detail grid: municipality, postal code, opening hours, remaining fuels and optional distance, with hairline row dividers and right-aligned tabular values.
+- Responsive `autoPanPaddingTopLeft` keeps popups below the desktop filter bar and clear of mobile edges.
 
 ### Loading, Empty & Error States
 
-- Loading: centered paper panel with 2px ink border and hard shadow; pulsing flame dot; mono uppercase copy. `aria-busy` on map row and `role="status"`.
-- Empty: centered paper panel with contextual message and citrus action button; `role="status"`.
-- Error: `signal-red` alert strip near the top with paper text and bordered retry button; `role="alert"`.
-- Reduced motion disables the pulse and entrance animations.
+- Loading overlay: centered pill with spinner and `Cargando gasolineras…`, `role="status"` and `aria-live="polite"`; map row uses `aria-busy`.
+- Empty: centered rounded panel over the map with contextual message and optional accent action; `role="status"`.
+- Error/location alert: top-centered red-tinted card with `role="alert"` and optional `Reintentar` button.
+- All animations and transitions respect `prefers-reduced-motion`.
 
-### Prefooter (SEO Guide) & Footer
+### Prefooter & Footer
 
-Prefooter: `paper-deep` background with atlas grid and 2px ink top border; citrus `GUÍA DE CARRETERA` tag with flame square; display section title with flame inline SVGs; body copy in Instrument Sans; marker legend in bordered paper-soft cards. Footer: ink background, top border, small road-band stripe, centered mono copyright in paper/80.
+- Prefooter: SEO guide with heading, explanatory copy and a visual marker-color guide matching the map legend wording.
+- Footer: compact centered copyright/meta line on a subtle surface.
 
 ## Layout
 
-- Body is a flex column; `main` grows; content width capped at 1500px.
-- Breakpoints follow Tailwind defaults: `sm 640px`, `md 768px`, `lg 1024px`. Root font size is 16px, scaling to 18px at `768px`.
-- Filter bar moves from fixed bottom (mobile/tablet) to floating top-center (desktop) at `1024px`.
-- Station list moves from document flow (mobile/tablet) to map overlay (desktop) at `1024px`.
-- Leaflet controls (`+`/`−`) are styled as square paper buttons with ink borders and hard shadow.
-- The map row has `scroll-margin` behavior via `scrollIntoView` on station selection; the nav is positioned inside the map row on desktop and fixed on mobile.
-
-## Border Radius
-
-- **0px**: all cards, buttons, inputs, selects, map frame, popups, tickets, filter bar and footer elements — sharp corners are core to the printed bulletin look.
-- **9999px**: only status dots, decorative rings, the compass badge and pulsing indicators.
-
-## Backgrounds & Texture
-
-- **Body**: paper base with a subtle 7px radial ink dot grid (`radial-gradient` at 8% ink).
-- **Atlas grid** (`bg-atlas-grid`): 30px linear grid of 7% ink lines used behind the map placeholder and SEO section.
-- **Road bands** (`bg-road-bands`): 40px repeating horizontal stripe pattern in flame, paper, citrus and ink; used as a thin header/base accent and in the footer.
-- No bitmap background images are used by the UI; map tiles come from OpenStreetMap via Leaflet.
+- Body is a flex column; `main` grows.
+- Content max width is `1400px` on desktop.
+- Breakpoints follow Tailwind defaults: `sm 640px`, `md 768px`, `lg 1024px`.
+- Filter bar moves from fixed bottom to floating top-center at `lg`.
+- Station list moves from document flow to map overlay at `lg`.
+- Leaflet zoom controls are rounded surface buttons with hairline borders and `shadow-float`.
 
 ## Motion
 
-- `list-in`: entrance translateY(18px) + fade for the desktop station panel.
-- `item-in`: subtle translateY/opacity entrance for list tickets.
-- `road-pulse`: opacity/scale pulse for loading dots and status indicators.
-- Hover transitions on controls/cards are short (150ms) and colour/transform based.
-- `@media (prefers-reduced-motion: reduce)` sets `scroll-behavior: auto` and forces animations/transitions to near-zero duration; `motion-safe:` variants gate keyframe utilities.
+- `list-in`: entrance fade/translate for the desktop station panel.
+- `item-in`: subtle entrance for list tickets.
+- `marker-focus`: pulsing accent glow on the focused marker.
+- Spinner rotation and `animate-pulse` for loading/skeleton states (`motion-safe` where appropriate).
+- `prefers-reduced-motion: reduce` forces animations/transitions to near-zero and explicitly removes the focused-marker pulse.
 
 ## Accessibility
 
-- **Focus**: global `:focus-visible` outline is 3px solid flame with 3px offset; form controls also declare flame focus outlines. Popup close button and station actions are keyboard reachable.
-- **Contrast**: ink on paper and paper on ink exceed WCAG AA; small accent text on paper uses `flame-dark`; muted mono captions use `ink-muted` on paper-soft/paper.
-- **Semantics**: native buttons/selects/inputs with Spanish `aria-label`s, `aria-busy`, `role="status"`, `role="alert"`, map marker `title`/`alt`, and visible labels/text for icon controls (clear button includes text).
-- **Reduced motion**: respected globally.
-- **Touch targets**: controls are 42px (mobile) / 46px (desktop); list favourite buttons are 32px with surrounding padding in the ticket.
+- Focus: global `:focus-visible` outline is 2px solid accent with 2px offset; overlay controls use `focus-visible:outline-offset-2`.
+- Contrast: ink/ink-soft on surface and accent on soft fills meet readable contrast; signal colors pair with text labels/deltas.
+- Semantics: native buttons/selects/inputs with Spanish labels, `aria-busy`, `role="status"`, `role="alert"`, `aria-expanded`/`aria-controls` for the legend, accessible marker titles and popup heading.
+- Reduced motion: respected globally and on the marker halo.
+- Touch targets: primary controls and list ticket actions provide at least ~32–40px targets with spacing.
 
 ## Do's and Don'ts
 
-- Do keep surfaces flat: 2px ink borders plus hard offset shadows, never blurred drop shadows.
-- Do use `paper`/`paper-soft` for content surfaces and `ink` for header/footer/emphasis contrast.
-- Do reserve `citrus` for price badges, active highlights and small tags; use `flame` for primary actions and accents.
-- Do keep data (prices, schedules, coordinates, counts) in DM Mono uppercase where appropriate.
-- Do use Tailwind utilities directly in JSX; put only shared tokens, custom utilities (`bg-atlas-grid`, `bg-road-bands`, `select-chevron`), base styles, keyframes and Leaflet overrides in `app/globals.css`.
-- Don't reintroduce CSS Modules or `tailwind.config.js` — Tailwind v4 is configured CSS-first in `app/globals.css`.
-- Don't remove the Leaflet default-icon fix or the responsive popup padding in `GasStationsMap`.
-- Don't place elements above the mobile filter bar without accounting for `--keyboard-inset` and `--nav-h`.
-- Don't use border radius on panels/buttons; only circular dots, rings and the compass badge remain round.
+- Do keep surfaces restrained: white cards on canvas, hairline borders and soft shadows.
+- Do use `accent` for primary actions/selection and reserve `signal-*` for map semantics and price deltas.
+- Do keep prices, deltas, schedules and counts in mono with tabular numerals.
+- Do use Tailwind utilities in JSX; keep only shared tokens, base styles, keyframes and Leaflet overrides in `app/globals.css`.
+- Do keep the legend clear of zoom, attribution, list and mobile nav controls.
+- Don't reintroduce CSS Modules or `tailwind.config.js`; Tailwind v4 is configured CSS-first.
+- Don't remove the Leaflet default-icon fix or responsive popup padding in `GasStationsMap`.
+- Don't let decimal-comma API values reach `parseFloat` without replacing `,` with `.`.
 - Don't animate without a reduced-motion fallback.
