@@ -16,7 +16,6 @@ import {
 } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import styles from './GasStationsMap.module.css';
 import { StationCard } from '../StationCard';
 import type { Station } from '../../types/station';
 import type { StationView } from '../../utils/stationView';
@@ -27,6 +26,10 @@ import {
   getStationsInBounds,
 } from '../../utils/mapViewport';
 import { parseCoordinate } from '../../utils/parseCoordinate';
+import {
+  clusterStations,
+  type StationCluster,
+} from '../../utils/mapClusters';
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -41,6 +44,8 @@ const ICON_ANCHOR: [number, number] = [12, 41];
 const POPUP_ANCHOR: [number, number] = [1, -34];
 const SHADOW_SIZE: [number, number] = [41, 41];
 const VIEWPORT_MARGIN_DEGREES = 0.02;
+const MOBILE_POPUP_PADDING: [number, number] = [16, 16];
+const DESKTOP_POPUP_PADDING: [number, number] = [24, 100];
 
 function createMarkerIcon(color: MarkerColor): L.Icon {
   return new L.Icon({
@@ -65,6 +70,25 @@ const MARKER_ICONS: Record<MarkerColor, L.Icon> = {
   grey: greyIcon,
 };
 
+const clusterIconCache = new Map<string, L.DivIcon>();
+
+function getClusterIcon(count: number): L.DivIcon {
+  const label = count > 999 ? '999+' : String(count);
+  const cached = clusterIconCache.get(label);
+  if (cached) return cached;
+
+  const width =
+    label.length >= 4 ? 54 : label.length === 3 ? 46 : label.length === 2 ? 40 : 34;
+  const icon = L.divIcon({
+    className: 'station-cluster-icon',
+    html: `<span class="station-cluster">${label}</span>`,
+    iconSize: [width, 34],
+    iconAnchor: [width / 2, 17],
+  });
+  clusterIconCache.set(label, icon);
+  return icon;
+}
+
 interface GasStationsMapProps {
   stations: StationView[];
   centerLat: number;
@@ -73,6 +97,7 @@ interface GasStationsMapProps {
   fallbackZoom: number;
   viewKey: string;
   averagePrice: number;
+  selectedFuelKey: keyof Station;
   focusedStation: Station | null;
   focusNonce: number;
   onToggleFavorite: (ideess: string) => void;
@@ -86,6 +111,8 @@ interface StationMarkerProps {
   isOpen: boolean | null;
   isFavorite: boolean;
   showDistance: boolean;
+  highlightFuelKey: keyof Station;
+  popupPadding: [number, number];
   onToggleFavorite: (ideess: string) => void;
   registerMarker: (ideess: string, marker: L.Marker | null) => void;
 }
@@ -98,6 +125,8 @@ const StationMarker = memo(function StationMarker({
   isOpen,
   isFavorite,
   showDistance,
+  highlightFuelKey,
+  popupPadding,
   onToggleFavorite,
   registerMarker,
 }: StationMarkerProps) {
@@ -119,16 +148,50 @@ const StationMarker = memo(function StationMarker({
       title={label}
       alt={label}
     >
-      <Popup>
+      <Popup autoPanPaddingTopLeft={popupPadding}>
         <StationCard
           station={station}
           showDistance={showDistance}
           isFavorite={isFavorite}
           isOpen={isOpen}
+          highlightFuelKey={highlightFuelKey}
           onToggleFavorite={onToggleFavorite}
         />
       </Popup>
     </Marker>
+  );
+});
+
+const StationClusterMarker = memo(function StationClusterMarker({
+  cluster,
+}: {
+  cluster: StationCluster;
+}) {
+  const map = useMap();
+  const count = cluster.stations.length;
+  const position = useMemo<[number, number]>(
+    () => [cluster.lat, cluster.lon],
+    [cluster.lat, cluster.lon],
+  );
+  const icon = useMemo(() => getClusterIcon(count), [count]);
+
+  const handleClick = useCallback(() => {
+    const bounds = L.latLngBounds(
+      cluster.stations.map((view) => [view.lat, view.lon] as [number, number]),
+    );
+    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 16 });
+  }, [cluster.stations, map]);
+
+  const label = `${count} gasolineras en esta zona. Pulsa para acercar`;
+
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      title={label}
+      alt={label}
+      eventHandlers={{ click: handleClick }}
+    />
   );
 });
 
@@ -167,12 +230,14 @@ function MapViewport({
 
 function MapViewportObserver({
   onBoundsChange,
+  onZoomChange,
 }: {
   onBoundsChange: (bounds: ViewportBounds) => void;
+  onZoomChange: (zoom: number) => void;
 }) {
   const map = useMap();
 
-  const publishBounds = useCallback(() => {
+  const publishViewport = useCallback(() => {
     const bounds = map.getBounds();
     onBoundsChange({
       south: bounds.getSouth(),
@@ -180,15 +245,16 @@ function MapViewportObserver({
       north: bounds.getNorth(),
       east: bounds.getEast(),
     });
-  }, [map, onBoundsChange]);
+    onZoomChange(map.getZoom());
+  }, [map, onBoundsChange, onZoomChange]);
 
   useEffect(() => {
-    publishBounds();
-  }, [publishBounds]);
+    publishViewport();
+  }, [publishViewport]);
 
   useMapEvents({
-    moveend: publishBounds,
-    zoomend: publishBounds,
+    moveend: publishViewport,
+    zoomend: publishViewport,
   });
 
   return null;
@@ -258,6 +324,7 @@ const GasStationsMap = memo(function GasStationsMap({
   fallbackZoom,
   viewKey,
   averagePrice,
+  selectedFuelKey,
   focusedStation,
   focusNonce,
   onToggleFavorite,
@@ -266,6 +333,19 @@ const GasStationsMap = memo(function GasStationsMap({
   const [viewportBounds, setViewportBounds] = useState<ViewportBounds | null>(
     null,
   );
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 1024px)').matches,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handler = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
 
   const fallbackCenter = useMemo<[number, number]>(
     () => [centerLat, centerLon],
@@ -324,11 +404,16 @@ const GasStationsMap = memo(function GasStationsMap({
     return inView;
   }, [stations, viewportBounds, focusedView]);
 
+  const clusters = useMemo(
+    () => clusterStations(visibleStations, zoom),
+    [visibleStations, zoom],
+  );
+
   return (
     <MapContainer
       center={fallbackCenter}
       zoom={fallbackZoom}
-      className={styles.mapContainer}
+      className="relative z-0 h-[54svh] min-h-[380px] w-full overflow-hidden border-y border-line bg-surface-muted sm:h-[500px] lg:h-[clamp(580px,70vh,700px)] lg:min-h-[580px] lg:rounded-panel lg:border lg:border-line"
     >
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -340,22 +425,31 @@ const GasStationsMap = memo(function GasStationsMap({
         fallbackCenter={fallbackCenter}
         fallbackZoom={fallbackZoom}
       />
-      <MapViewportObserver onBoundsChange={setViewportBounds} />
+      <MapViewportObserver
+        onBoundsChange={setViewportBounds}
+        onZoomChange={setZoom}
+      />
       <MapController
         focusedStation={focusedStation}
         focusNonce={focusNonce}
         markerRefs={markerRefs}
       />
-      {visibleStations.map((view) => {
+      {clusters.map((cluster) => {
+        if (cluster.stations.length > 1) {
+          return (
+            <StationClusterMarker key={cluster.id} cluster={cluster} />
+          );
+        }
+
+        const view = cluster.stations[0];
         const icon =
           MARKER_ICONS[
             getMarkerColor(view.isOpen, view.priceValue, averagePrice)
           ];
-        const key = view.station.IDEESS;
 
         return (
           <StationMarker
-            key={key}
+            key={view.station.IDEESS}
             station={view.station}
             lat={view.lat}
             lon={view.lon}
@@ -363,6 +457,10 @@ const GasStationsMap = memo(function GasStationsMap({
             isOpen={view.isOpen}
             isFavorite={view.isFavorite}
             showDistance={showDistance}
+            highlightFuelKey={selectedFuelKey}
+            popupPadding={
+              isDesktop ? DESKTOP_POPUP_PADDING : MOBILE_POPUP_PADDING
+            }
             onToggleFavorite={onToggleFavorite}
             registerMarker={registerMarker}
           />

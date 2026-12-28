@@ -1,5 +1,4 @@
 import { Fragment, JSX, memo } from 'react';
-import styles from './StationCard.module.css';
 import type { Station } from '../../types/station';
 import { isStationOpen } from '../../utils/stationHours';
 import { splitSchedule } from '../../utils/formatSchedule';
@@ -9,8 +8,26 @@ interface StationCardProps {
   showDistance?: boolean;
   isFavorite?: boolean;
   isOpen?: boolean | null;
+  highlightFuelKey?: keyof Station;
   onToggleFavorite?: (ideess: string) => void;
 }
+
+type FuelPriceKey =
+  | 'Precio Gasoleo A'
+  | 'Precio Gasoleo Premium'
+  | 'Precio Gasolina 95 E5'
+  | 'Precio Gasolina 98 E5';
+
+const fuelRows: { key: FuelPriceKey; label: string }[] = [
+  { key: 'Precio Gasoleo A', label: 'Gasóleo A' },
+  { key: 'Precio Gasoleo Premium', label: 'Gasóleo Prem.' },
+  { key: 'Precio Gasolina 95 E5', label: 'Gasolina 95' },
+  { key: 'Precio Gasolina 98 E5', label: 'Gasolina 98' },
+];
+
+const dtClass = 'border-b border-line py-1.5 pr-2 text-xs text-ink-muted';
+const ddClass =
+  'border-b border-line py-1.5 pl-2 text-right text-xs font-medium tabular-nums text-ink';
 
 /**
  * Generates a gas station card component with all the elements.
@@ -21,22 +38,37 @@ export const StationCard = memo(function StationCard({
   showDistance = false,
   isFavorite = false,
   isOpen,
+  highlightFuelKey,
   onToggleFavorite,
 }: StationCardProps): JSX.Element {
   const stationIsOpen =
     isOpen === undefined ? isStationOpen(station.Horario) : isOpen;
   const scheduleLines = splitSchedule(station.Horario);
+  const isHighlighted = (key: keyof Station) => highlightFuelKey === key;
 
   return (
-    <div className={styles.card}>
-      <h4>
-        {station.Rótulo}
-        {stationIsOpen === false && (
-          <span className={styles.closed}> Cerrada</span>
-        )}
+    <div className="flex w-full flex-col text-ink">
+      <div className="flex items-start justify-between gap-3 border-b border-line pb-2.5">
+        <div className="min-w-0">
+          <p className="text-[0.68rem] font-medium text-ink-muted">
+            Estación de servicio
+          </p>
+          <h4 className="mt-0.5 break-words text-[0.98rem] font-semibold leading-snug tracking-[-0.01em] text-ink">
+            {station.Rótulo}
+          </h4>
+          {stationIsOpen === false && (
+            <span className="mt-1.5 inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 text-[0.65rem] font-medium text-signal-red">
+              Cerrada
+            </span>
+          )}
+        </div>
         {onToggleFavorite && (
           <button
-            className={`${styles.heart} ${isFavorite ? styles.heartFilled : styles.heartOutline}`}
+            className={`grid h-8 w-8 shrink-0 place-items-center rounded-control border transition-colors ${
+              isFavorite
+                ? 'border-red-100 bg-red-50 text-signal-red hover:bg-red-100'
+                : 'border-line bg-surface text-ink-faint hover:bg-surface-muted hover:text-ink-soft'
+            }`}
             onClick={(e) => {
               e.stopPropagation();
               onToggleFavorite(station.IDEESS);
@@ -47,11 +79,13 @@ export const StationCard = memo(function StationCard({
             type="button"
           >
             <svg
-              width="100%"
-              height="100%"
+              width="16"
+              height="16"
               viewBox="0 0 24 24"
               fill="currentColor"
               xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              focusable="false"
             >
               {isFavorite ? (
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -61,61 +95,63 @@ export const StationCard = memo(function StationCard({
             </svg>
           </button>
         )}
-      </h4>
-      <dl>
-        <dt>Municipio</dt>
-        <dd>{station.Municipio}</dd>
+      </div>
 
-        <dt>C.P.</dt>
-        <dd>{station['C.P.']}</dd>
+      <dl className="grid grid-cols-[38%_62%] items-start">
+        <dt className={dtClass}>Municipio</dt>
+        <dd className={ddClass}>{station.Municipio}</dd>
 
-        <dt>Horario</dt>
-        <dd>
+        <dt className={dtClass}>C.P.</dt>
+        <dd className={ddClass}>{station['C.P.']}</dd>
+
+        <dt className={dtClass}>Horario</dt>
+        <dd className={ddClass}>
           {scheduleLines.map((line, index) => (
-            <Fragment key={`${line}-${index}`}>
+            <span key={`${line}-${index}`}>
               {index > 0 && <br />}
               {line}
-            </Fragment>
+            </span>
           ))}
         </dd>
 
-        <dt>Gasóleo A</dt>
-        <dd>
-          {station['Precio Gasoleo A']
-            ? `${station['Precio Gasoleo A']}€`
-            : 'N/D'}
-        </dd>
-
-        <dt>Gasóleo Prem.</dt>
-        <dd>
-          {station['Precio Gasoleo Premium']
-            ? `${station['Precio Gasoleo Premium']}€`
-            : 'N/D'}
-        </dd>
-
-        <dt>Gasolina 95</dt>
-        <dd>
-          {station['Precio Gasolina 95 E5']
-            ? `${station['Precio Gasolina 95 E5']}€`
-            : 'N/D'}
-        </dd>
-
-        <dt>Gasolina 98</dt>
-        <dd>
-          {station['Precio Gasolina 98 E5']
-            ? `${station['Precio Gasolina 98 E5']}€`
-            : 'N/D'}
-        </dd>
+        {fuelRows.map(({ key, label }) => {
+          const price = station[key];
+          const highlighted = isHighlighted(key);
+          return (
+            <Fragment key={key}>
+              <dt
+                className={
+                  highlighted
+                    ? `${dtClass} font-medium text-accent`
+                    : dtClass
+                }
+              >
+                {label}
+              </dt>
+              <dd
+                className={
+                  highlighted
+                    ? `${ddClass} font-semibold text-accent`
+                    : ddClass
+                }
+              >
+                {price ? `${price}€` : 'N/D'}
+              </dd>
+            </Fragment>
+          );
+        })}
 
         {showDistance && station.distance && (
           <>
-            <dt>Distancia</dt>
-            <dd>{station.distance.toString().replace('.', ',')} km</dd>
+            <dt className={dtClass}>Distancia</dt>
+            <dd className={ddClass}>
+              {station.distance.toString().replace('.', ',')} km
+            </dd>
           </>
         )}
       </dl>
       <a
-        className={styles.link}
+        className="station-card-link mt-3 flex items-center justify-center gap-1.5 rounded-control border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-line/50 focus-visible:outline-offset-2"
         href={`https://www.google.es/maps/place/${station.Latitud.replace(
           ',',
           '.'
@@ -124,7 +160,20 @@ export const StationCard = memo(function StationCard({
         rel="noopener noreferrer"
         aria-label={`Abrir ${station.Rótulo} en Google Maps`}
       >
-        <span className={styles.linkLabel}>Google Maps</span>
+        <span>Google Maps</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-3.5 w-3.5 text-ink-muted"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M7 17 17 7M8 7h9v9" />
+        </svg>
       </a>
     </div>
   );

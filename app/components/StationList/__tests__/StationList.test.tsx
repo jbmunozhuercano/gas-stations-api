@@ -73,6 +73,7 @@ const mockStations: Station[] = [
 const defaultProps = {
   searchTerm: 'test',
   useLocation: false,
+  selectedFuelLabel: 'Gasolina 95 E5',
   onStationClick: vi.fn(),
   onToggleFavorite: vi.fn(),
 };
@@ -85,11 +86,13 @@ function renderList(overrides: {
   onToggleFavorite?: (ideess: string) => void;
   stations?: Station[];
   priceKey?: keyof Station;
+  averagePrice?: number;
 } = {}) {
   const {
     favorites = [],
     stations = mockStations,
     priceKey = 'Precio Gasolina 95 E5',
+    averagePrice = 1.4,
     ...rest
   } = overrides;
   const views = buildStationViews(stations, {
@@ -101,6 +104,7 @@ function renderList(overrides: {
     <StationList
       {...defaultProps}
       stations={views}
+      averagePrice={averagePrice}
       {...rest}
     />,
   );
@@ -191,6 +195,22 @@ describe('StationList favorites', () => {
       hidden: true,
     });
     expect(items).toHaveLength(0);
+  });
+
+  it('shows count, sort fuel and average price in the list header', () => {
+    renderList({ averagePrice: 1.4 });
+    expect(screen.getByText('3 estaciones')).toBeInTheDocument();
+    expect(
+      screen.getByText('Ordenadas por Gasolina 95 E5'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1,40 €')).toBeInTheDocument();
+  });
+
+  it('shows price difference from the average next to each price', () => {
+    renderList({ averagePrice: 1.4 });
+    expect(screen.getByText('+0,05 €')).toBeInTheDocument();
+    expect(screen.getByText('−0,10 €')).toBeInTheDocument();
+    expect(screen.getByText('+0,10 €')).toBeInTheDocument();
   });
 });
 

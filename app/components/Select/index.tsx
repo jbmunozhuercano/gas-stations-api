@@ -1,5 +1,4 @@
 import { JSX, useEffect, useState } from 'react';
-import styles from './Select.module.css';
 import { loadCommunities, type Community } from '../../utils/communities';
 
 type SelectProps = {
@@ -54,7 +53,7 @@ export function Select({
     <>
       <select
         id="region-select"
-        className={styles.select}
+        className="select-chevron h-10 min-w-0 flex-1 appearance-none truncate rounded-control border border-transparent bg-surface-muted pe-8 ps-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-muted/70 disabled:text-ink-faint lg:h-10 lg:w-[180px] lg:flex-none lg:text-sm"
         value={regionCode}
         onChange={(e) => setRegionCode(e.target.value)}
         aria-label="Selecciona una comunidad autónoma"
@@ -72,7 +71,7 @@ export function Select({
       {status === 'error' && (
         <button
           type="button"
-          className={styles.retry}
+          className="h-10 rounded-control bg-accent px-3 text-[0.82rem] font-medium text-white transition-colors hover:bg-accent-hover lg:text-sm"
           onClick={() => setRetryKey((key) => key + 1)}
           aria-label="Reintentar carga de comunidades"
         >

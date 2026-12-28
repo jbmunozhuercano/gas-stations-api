@@ -1,5 +1,4 @@
 import { JSX } from 'react';
-import styles from './GasTypeSelector.module.css';
 
 /**
  * GasTypeSelector component allows the user to select the type of fuel for price comparison.
@@ -17,10 +16,10 @@ export function GasTypeSelector({
   onChange: (key: string) => void;
 }): JSX.Element {
   return (
-    <div className={styles.container}>
+    <div className="min-w-0 flex-1 lg:w-auto lg:flex-none">
       <select
         id="fuel-type-select"
-        className={styles.select}
+        className="select-chevron h-10 w-full appearance-none truncate rounded-control border border-transparent bg-surface-muted pe-8 ps-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 lg:h-10 lg:w-[176px] lg:text-sm"
         value={priceKey}
         onChange={(e) => onChange(e.target.value)}
         aria-label="Selecciona tipo de combustible"

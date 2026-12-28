@@ -1,14 +1,21 @@
 import { JSX, ReactNode } from 'react';
-import styles from './Prefooter.module.css';
 
-function SeoIcon({ children }: { children: ReactNode }): JSX.Element {
+function SeoIcon({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="currentColor"
-      color="#f9982f"
+      fillRule="evenodd"
+      clipRule="evenodd"
       aria-hidden="true"
       focusable="false"
+      className={`inline-block h-[1.1em] w-[1.1em] shrink-0 align-[-0.18em] ${className}`}
     >
       {children}
     </svg>
@@ -39,6 +46,46 @@ const bullhornPath = (
   <path d="M20 3v14l-7-3H8v4a2 2 0 0 1-2 2H5v-6H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h9l7-3zm-2 3.3L13 8.5V12l5 2.2V6.3zM8 16v2h1v-2H8z" />
 );
 
+const h3Class =
+  'mt-9 flex items-start gap-2.5 text-base font-semibold tracking-[-0.01em] text-ink sm:text-lg';
+
+const paragraphClass =
+  'mt-3 max-w-3xl text-[0.95rem] leading-7 text-ink-soft sm:text-base';
+
+const legendItems = [
+  {
+    color: 'green',
+    label: 'Verde',
+    dot: 'bg-signal-green',
+    text: 'text-signal-green',
+    description:
+      'Precio por debajo de la media para el tipo de combustible seleccionado.',
+  },
+  {
+    color: 'yellow',
+    label: 'Amarillo',
+    dot: 'bg-signal-yellow',
+    text: 'text-signal-yellow',
+    description:
+      'Precio igual a la media para el tipo de combustible seleccionado.',
+  },
+  {
+    color: 'red',
+    label: 'Rojo',
+    dot: 'bg-signal-red',
+    text: 'text-signal-red',
+    description:
+      'Precio por encima de la media para el tipo de combustible seleccionado.',
+  },
+  {
+    color: 'grey',
+    label: 'Gris',
+    dot: 'bg-signal-grey',
+    text: 'text-signal-grey',
+    description: 'La gasolinera está cerrada en ese momento.',
+  },
+];
+
 /**
  * The SeoText component displays the SEO text for the app.
  *
@@ -47,76 +94,79 @@ const bullhornPath = (
 
 export function SeoText(): JSX.Element {
   return (
-    <section className={styles.preFooter}>
-      <div className={styles.seoText__inner}>
-        <h2>
-          <SeoIcon>{gasPumpPath}</SeoIcon> Precios de Gasolina y Diésel en
-          España - Encuentra la Gasolinera Más Barata Cerca de Ti
+    <section className="border-t border-line bg-surface px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <div className="mx-auto max-w-[1040px]">
+        <h2 className="max-w-3xl text-[1.65rem] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[2rem]">
+          <SeoIcon className="mr-2 align-[-0.16em] text-accent">
+            {gasPumpPath}
+          </SeoIcon>
+          Precios de gasolina y diésel en España - encuentra la gasolinera más
+          barata cerca de ti
         </h2>
-        <p>
-          ¿Buscas <strong>las gasolineras más baratas en España</strong>?
+
+        <p className={paragraphClass}>
+          ¿Buscas <strong className="font-medium text-ink">las gasolineras más baratas en España</strong>?
           Consulta en tiempo real el{' '}
-          <strong>precio de la gasolina y el diésel</strong> en todas las
+          <strong className="font-medium text-ink">precio de la gasolina y el diésel</strong> en todas las
           estaciones de servicio del país. Ahorra en cada repostaje con nuestra
-          herramienta fácil y rápida. <SeoIcon>{carPath}</SeoIcon>
+          herramienta fácil y rápida. <SeoIcon className="text-ink-faint">{carPath}</SeoIcon>
         </p>
 
-        <h3>
-          <SeoIcon>{searchPath}</SeoIcon> ¿Qué puedes hacer en nuestra web?
+        <h3 className={h3Class}>
+          <SeoIcon className="mt-1 text-accent">{searchPath}</SeoIcon>
+          <span>¿Qué puedes hacer en nuestra web?</span>
         </h3>
-        <ul>
-          <li>
-            <SeoIcon>{checkPath}</SeoIcon> Comparar precios de gasolina y
-            diésel por municipio.
+        <ul className="mt-4 space-y-2.5">
+          <li className="flex items-start gap-2.5 text-[0.95rem] leading-7 text-ink-soft">
+            <SeoIcon className="mt-1.5 text-ink-faint">{checkPath}</SeoIcon> Comparar precios de
+            gasolina y diésel por municipio.
           </li>
-          <li>
-            <SeoIcon>{checkPath}</SeoIcon> Ver ubicaciones y horarios de cada
-            gasolinera.
+          <li className="flex items-start gap-2.5 text-[0.95rem] leading-7 text-ink-soft">
+            <SeoIcon className="mt-1.5 text-ink-faint">{checkPath}</SeoIcon> Ver ubicaciones y
+            horarios de cada gasolinera.
           </li>
-          <li>
-            <SeoIcon>{checkPath}</SeoIcon> Encontrar las mejores ofertas en tu
-            ruta.
+          <li className="flex items-start gap-2.5 text-[0.95rem] leading-7 text-ink-soft">
+            <SeoIcon className="mt-1.5 text-ink-faint">{checkPath}</SeoIcon> Encontrar las
+            mejores ofertas en tu ruta.
           </li>
         </ul>
 
-        <h3>
-          <SeoIcon>{thumbTackPath}</SeoIcon> Datos actualizados a diario
+        <h3 className={h3Class}>
+          <SeoIcon className="mt-1 text-accent">{thumbTackPath}</SeoIcon>
+          <span>Datos actualizados a diario</span>
         </h3>
-        <p>
-          Toda la información proviene de <strong>fuentes oficiales</strong> y
+        <p className={paragraphClass}>
+          Toda la información proviene de{' '}
+          <strong className="font-medium text-ink">fuentes oficiales</strong> y
           se actualiza constantemente para que siempre encuentres el mejor
           precio.
         </p>
-        <p>
-          <SeoIcon>{bullhornPath}</SeoIcon>
-          &nbsp;<strong>No pagues de más</strong>. Encuentra la gasolinera más
-          económica y empieza a ahorrar hoy mismo.
+        <p className={paragraphClass}>
+          <SeoIcon className="mr-1.5 text-ink-faint">{bullhornPath}</SeoIcon>
+          <strong className="font-medium text-ink">No pagues de más</strong>.
+          Encuentra la gasolinera más económica y empieza a ahorrar hoy mismo.
         </p>
-        <h3>
-          <SeoIcon>{gasPumpPath}</SeoIcon> ¿Qué significan los colores de los
-          marcadores en el mapa?
+
+        <h3 className={h3Class}>
+          <SeoIcon className="mt-1 text-accent">{gasPumpPath}</SeoIcon>
+          <span>¿Qué significan los colores de los marcadores en el mapa?</span>
         </h3>
-        <ul>
-          <li>
-            <span className={styles['color-green']}>Verde</span>:
-            Precio por debajo de la media para el tipo de combustible
-            seleccionado.
-          </li>
-          <li>
-            <span className={styles['color-yellow']}>Amarillo</span>:
-            Precio igual a la media para el tipo de combustible seleccionado.
-          </li>
-          <li>
-            <span className={styles['color-red']}>Rojo</span>:
-            Precio por encima de la media para el tipo de combustible
-            seleccionado.
-          </li>
-          <li>
-            <span className={styles['color-grey']}>Gris</span>:
-            La gasolinera está cerrada en ese momento.
-          </li>
+        <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          {legendItems.map((item) => (
+            <li
+              key={item.color}
+              className="rounded-card bg-surface-muted/60 p-3.5 text-sm leading-6 text-ink-soft"
+            >
+              <span
+                className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-[-0.05em] ${item.dot}`}
+                aria-hidden="true"
+              />
+              <span className={`font-medium ${item.text}`}>{item.label}</span>:{' '}
+              {item.description}
+            </li>
+          ))}
         </ul>
-        <p>
+        <p className={paragraphClass}>
           Puedes elegir el tipo de combustible y los colores de los marcadores
           se actualizarán automáticamente para mostrarte dónde repostar más
           barato.

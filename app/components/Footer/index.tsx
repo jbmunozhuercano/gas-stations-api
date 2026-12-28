@@ -1,5 +1,4 @@
 import { JSX } from 'react';
-import style from './Footer.module.css';
 
 const actualYear = new Date().getFullYear();
 
@@ -11,13 +10,15 @@ const actualYear = new Date().getFullYear();
 
 export function Footer(): JSX.Element {
   return (
-    <footer className={style.footer}>
-      <p>
-        <small>
-          &copy; {actualYear} - Precio combustible Estaciones de Servicio en
-          España
-        </small>
-      </p>
+    <footer className="relative z-10 border-t border-line bg-surface px-4 py-5 text-ink-muted sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1400px] items-center justify-center text-center">
+        <p className="text-xs leading-5">
+          <small>
+            &copy; {actualYear} · Precios de combustible y estaciones de
+            servicio en España
+          </small>
+        </p>
+      </div>
     </footer>
   );
 }

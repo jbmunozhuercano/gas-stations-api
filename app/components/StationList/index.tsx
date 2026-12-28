@@ -7,7 +7,6 @@ import {
   useCallback,
   JSX,
 } from 'react';
-import styles from './StationList.module.css';
 import type { Station } from '../../types/station';
 import type { StationView } from '../../utils/stationView';
 import { splitSchedule } from '../../utils/formatSchedule';
@@ -16,6 +15,8 @@ interface StationListProps {
   stations: StationView[];
   searchTerm: string;
   useLocation: boolean;
+  selectedFuelLabel: string;
+  averagePrice: number;
   onStationClick: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
   resetKey?: string;
@@ -28,21 +29,40 @@ interface StationListItemProps {
   station: Station;
   priceText: string;
   priceValue: number;
+  averagePrice: number;
   isOpen: boolean | null;
   isFavorite: boolean;
   onStationClick: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
 }
 
+function formatDelta(
+  delta: number,
+): { text: string; tone: 'below' | 'above' } | null {
+  const rounded = Math.round(delta * 100) / 100;
+  if (!Number.isFinite(rounded) || rounded === 0) return null;
+
+  const absolute = Math.abs(rounded).toFixed(2).replace('.', ',');
+  return {
+    text: `${rounded < 0 ? '−' : '+'}${absolute} €`,
+    tone: rounded < 0 ? 'below' : 'above',
+  };
+}
+
 const StationListItem = memo(function StationListItem({
   station,
   priceText,
   priceValue,
+  averagePrice,
   isOpen,
   isFavorite,
   onStationClick,
   onToggleFavorite,
 }: StationListItemProps): JSX.Element {
+  const delta =
+    Number.isFinite(priceValue) && Number.isFinite(averagePrice)
+      ? formatDelta(priceValue - averagePrice)
+      : null;
   const handleStationClick = useCallback(() => {
     onStationClick(station);
   }, [onStationClick, station]);
@@ -52,19 +72,25 @@ const StationListItem = memo(function StationListItem({
   }, [onToggleFavorite, station.IDEESS]);
 
   return (
-    <div className={styles.item}>
+    <div className="flex shrink-0 items-stretch gap-2.5 rounded-card border border-line bg-surface p-3 transition-colors [contain-intrinsic-size:auto_62px] [content-visibility:auto] hover:border-line-strong hover:bg-surface-subtle motion-safe:animate-[item-in_0.2s_ease-out_both]">
       <button
-        className={`${styles.heart} ${isFavorite ? styles.heartFilled : styles.heartOutline}`}
+        className={`grid h-8 w-8 shrink-0 place-items-center self-center rounded-control border transition-colors ${
+          isFavorite
+            ? 'border-red-100 bg-red-50 text-signal-red hover:bg-red-100'
+            : 'border-transparent bg-transparent text-ink-faint hover:bg-surface-muted hover:text-ink-soft'
+        }`}
         onClick={handleFavoriteClick}
         aria-label={isFavorite ? 'Quitar de favoritas' : 'Marcar como favorita'}
         type="button"
       >
         <svg
-          width="100%"
-          height="100%"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="currentColor"
           xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+          focusable="false"
         >
           {isFavorite ? (
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -75,21 +101,47 @@ const StationListItem = memo(function StationListItem({
       </button>
       <button
         type="button"
-        className={styles.itemMain}
+        className="flex min-w-0 flex-1 items-center gap-3 border-0 bg-transparent p-0 text-left text-ink focus-visible:outline-offset-2"
         onClick={handleStationClick}
         aria-label={`Ver ${station.Rótulo} en el mapa`}
       >
-        <span className={styles.name}>
-          {station.Rótulo}
-          {isOpen === false && <span className={styles.closed}>Cerrada</span>}
-        </span>
-        <span className={styles.horario}>
-          {splitSchedule(station.Horario).join(' ')}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold leading-snug text-ink">
+            {station.Rótulo}
+            {isOpen === false && (
+              <span className="ml-1.5 inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 align-middle text-[0.65rem] font-medium text-signal-red">
+                Cerrada
+              </span>
+            )}
+          </span>
+          <span className="mt-0.5 block truncate font-mono text-[0.68rem] leading-4 text-ink-muted">
+            {splitSchedule(station.Horario).join(' ')}
+          </span>
         </span>
         {Number.isFinite(priceValue) ? (
-          <span className={styles.price}>{priceText}€</span>
+          <span className="flex shrink-0 flex-col items-end gap-0.5">
+            <span className="font-mono text-sm font-semibold tabular-nums tracking-[-0.02em] text-ink">
+              {priceText}€
+            </span>
+            {delta && (
+              <span
+                className={`font-mono text-[0.62rem] font-medium leading-none tabular-nums ${
+                  delta.tone === 'below'
+                    ? 'text-signal-green'
+                    : 'text-signal-red'
+                }`}
+                title={`Diferencia con la media (${averagePrice
+                  .toFixed(2)
+                  .replace('.', ',')} €)`}
+              >
+                {delta.text}
+              </span>
+            )}
+          </span>
         ) : (
-          <span className={styles.noPrice}>N/D</span>
+          <span className="shrink-0 font-mono text-[0.68rem] text-ink-muted">
+            N/D
+          </span>
         )}
       </button>
     </div>
@@ -100,6 +152,8 @@ export const StationList = memo(function StationList({
   stations,
   searchTerm,
   useLocation,
+  selectedFuelLabel,
+  averagePrice,
   onStationClick,
   onToggleFavorite,
   resetKey,
@@ -151,6 +205,15 @@ export const StationList = memo(function StationList({
     (searchActive && sortedStations.length > 0) ||
     (showFavoritesOnly && favoriteStations.length > 0);
 
+  const itemCount = visibleStations.length;
+  const countLabel = showFavoritesOnly
+    ? `${itemCount} ${itemCount === 1 ? 'favorita' : 'favoritas'}`
+    : `${itemCount} ${itemCount === 1 ? 'estación' : 'estaciones'}`;
+  const averageLabel =
+    Number.isFinite(averagePrice) && averagePrice > 0
+      ? averagePrice.toFixed(2).replace('.', ',')
+      : null;
+
   const checkScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -182,15 +245,50 @@ export const StationList = memo(function StationList({
       {isVisible && (
         <div
           ref={containerRef}
-          className={styles.listContainer}
+          className="flex flex-col gap-2.5 px-4 pb-[calc(var(--nav-h,84px)_+_1.25rem)] pt-4 sm:px-6 lg:absolute lg:right-4 lg:top-[calc(var(--nav-h,60px)_+_1.5rem)] lg:z-[1000] lg:max-h-[calc(100%_-_var(--nav-h,60px)_-_3rem)] lg:w-[348px] lg:gap-2 lg:overflow-y-auto lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-3 lg:pb-3 lg:shadow-pop lg:backdrop-blur-md lg:[scrollbar-width:none] motion-safe:animate-[list-in_0.25s_ease-out_both]"
           onScroll={handleScroll}
         >
+          <div className="flex items-center justify-between gap-3 border-b border-line pb-2.5 lg:sticky lg:top-0 lg:z-10 lg:-mx-3 lg:-mt-3 lg:rounded-t-panel lg:bg-surface/95 lg:px-3 lg:pb-2.5 lg:pt-3 lg:backdrop-blur-md">
+            <span className="shrink-0 text-[0.72rem] font-semibold tracking-[-0.01em] text-ink">
+              {countLabel}
+            </span>
+            <span className="flex min-w-0 flex-col items-end text-right">
+              <span className="flex min-w-0 items-center gap-1 text-[0.66rem] font-medium text-ink-soft">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  className="h-3 w-3 shrink-0 text-ink-faint"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M4 7h16M4 12h10M4 17h6" />
+                </svg>
+                <span className="truncate">
+                  Ordenadas por {selectedFuelLabel}
+                </span>
+              </span>
+              {averageLabel && (
+                <span className="text-[0.62rem] leading-4 text-ink-muted">
+                  Media{' '}
+                  <span className="font-mono tabular-nums">
+                    {averageLabel} €
+                  </span>
+                </span>
+              )}
+            </span>
+          </div>
           {shownStations.map((view) => (
             <StationListItem
               key={view.station.IDEESS}
               station={view.station}
               priceText={view.priceText}
               priceValue={view.priceValue}
+              averagePrice={averagePrice}
               isOpen={view.isOpen}
               isFavorite={view.isFavorite}
               onStationClick={onStationClick}
@@ -200,22 +298,22 @@ export const StationList = memo(function StationList({
           {remainingCount > 0 && (
             <button
               type="button"
-              className={styles.showMoreButton}
+              className="w-full rounded-control border border-line bg-surface px-3 py-2.5 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:bg-surface-subtle hover:text-ink"
               onClick={handleShowMore}
             >
-              Ver más gasolineras ({remainingCount} restantes)
+              {`Ver más gasolineras (${remainingCount} restantes)`}
             </button>
           )}
-          <div
-            className={`${styles.scrollIndicator} ${canScroll ? styles.visible : ''}`}
-          >
-            <span className={styles.scrollArrow}>
+          {canScroll && (
+            <div className="pointer-events-none sticky -bottom-1 z-10 hidden w-full justify-center bg-gradient-to-t from-surface via-surface/90 to-transparent py-2 text-ink-faint lg:flex">
               <svg
-                width="24"
-                height="24"
+                width="22"
+                height="22"
                 viewBox="0 0 24 24"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                focusable="false"
               >
                 <path
                   d="M12 4L12 20M12 20L6 14M12 20L18 14"
@@ -225,8 +323,8 @@ export const StationList = memo(function StationList({
                   strokeLinejoin="round"
                 />
               </svg>
-            </span>
-          </div>
+            </div>
+          )}
         </div>
       )}
     </>

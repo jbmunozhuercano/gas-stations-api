@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo, useCallback, useRef, JSX } from 'react';
 import dynamic from 'next/dynamic';
-import styles from './page.module.css';
 import { Select } from './components/Select';
 import { InputField } from './components/InputField';
 import { GasTypeSelector } from './components/GasTypeSelector';
@@ -14,7 +13,10 @@ import { useDebouncedCallback } from './hooks/useDebouncedCallback';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
 import { filterStationsByDistance } from './utils/distance';
 import { getFavorites, toggleFavorite } from './utils/favorites';
-import { matchesStation, normalizeSearchText } from './utils/search';
+import {
+  filterStationsBySearch,
+  normalizeSearchText,
+} from './utils/search';
 import { getCachedStations, setCachedStations } from './utils/stationCache';
 import { buildStationViews, type StationView } from './utils/stationView';
 import { REQUEST_TIMEOUT_MS } from './constants/network';
@@ -28,8 +30,14 @@ const GasStationsMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className={styles.mapPlaceholder}>
-        <span className={styles.mapPlaceholderText}>Cargando mapa…</span>
+      <div className="flex h-[54svh] min-h-[380px] w-full items-center justify-center border-y border-line bg-surface-muted sm:h-[500px] lg:h-[clamp(580px,70vh,700px)] lg:min-h-[580px] lg:rounded-panel lg:border lg:border-line">
+        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 py-2 text-xs font-medium text-ink-soft shadow-float backdrop-blur-sm">
+          <span
+            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent"
+            aria-hidden="true"
+          />
+          Cargando mapa…
+        </span>
       </div>
     ),
   },
@@ -222,9 +230,8 @@ export default function Home(): JSX.Element {
     if (useLocation && latitude !== null && longitude !== null) {
       return filterStationsByDistance(stations, latitude, longitude, 3);
     }
-    const term = normalizeSearchText(searchTerm);
-    if (!term) return stations;
-    return stations.filter((s) => matchesStation(s, term));
+    if (!normalizeSearchText(searchTerm)) return stations;
+    return filterStationsBySearch(stations, searchTerm);
   }, [stations, searchTerm, useLocation, latitude, longitude, regionCode]);
 
   const stationViews = useMemo(
@@ -403,7 +410,9 @@ export default function Home(): JSX.Element {
   );
 
   const selectedFuelLabel = useMemo(
-    () => FUEL_TYPES.find((f) => f.key === selectedFuel)?.label,
+    () =>
+      FUEL_TYPES.find((f) => f.key === selectedFuel)?.label ??
+      String(selectedFuel),
     [selectedFuel],
   );
 
@@ -422,14 +431,17 @@ export default function Home(): JSX.Element {
   }
 
   return (
-    <main id="main-content">
+    <main id="main-content" className="relative flex flex-1 flex-col">
       {(error || locationError) && (
-        <div className={styles.error} role="alert">
+        <div
+          className="absolute left-1/2 top-4 z-[1300] flex w-[min(92vw,560px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2.5 rounded-card border border-red-200 bg-red-50 px-4 py-2.5 text-center text-[0.82rem] font-medium leading-5 text-signal-red shadow-float"
+          role="alert"
+        >
           <span>{error || locationError}</span>
           {error && regionCode && (
             <button
               type="button"
-              className={styles.retryButton}
+              className="rounded-control border border-red-200 bg-surface px-2.5 py-1 text-xs font-medium text-signal-red transition-colors hover:bg-red-100"
               onClick={handleRetry}
             >
               Reintentar
@@ -438,37 +450,52 @@ export default function Home(): JSX.Element {
         </div>
       )}
 
-      <div className={styles.mapRow} ref={mapRowRef} aria-busy={loading}>
+      <div
+        className="relative flex flex-col lg:mx-auto lg:my-6 lg:w-[calc(100%-2.5rem)] lg:max-w-[1400px]"
+        ref={mapRowRef}
+        aria-busy={loading}
+      >
         <nav
-          className={styles.listHeader}
+          className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1200] flex flex-col gap-2 border-t border-line bg-surface/95 p-3 shadow-[0_-4px_16px_rgb(16_24_21/0.06)] backdrop-blur-md lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:right-auto lg:top-4 lg:z-[1001] lg:w-auto lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-center lg:gap-2 lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-2 lg:shadow-float"
           aria-label="Filtros de búsqueda"
           ref={headerRef}
         >
-          <Select regionCode={regionCode} setRegionCode={handleRegionChange} />
-          <LocationButton
-            onClick={handleLocationClick}
-            loading={locationLoading}
-            disabled={!regionCode}
-          />
-          {!useLocation && (
-            <InputField
-              type="text"
-              placeholder="Introduce el municipio"
-              searchTerm={inputValue}
-              onInputChange={handleInputChange}
+          <div className="flex items-center gap-2 lg:contents">
+            <Select regionCode={regionCode} setRegionCode={handleRegionChange} />
+            <LocationButton
+              onClick={handleLocationClick}
+              loading={locationLoading}
               disabled={!regionCode}
             />
-          )}
-          <GasTypeSelector
-            priceKey={selectedFuel as string}
-            onChange={handleFuelChange}
-          />
-          <ClearButton clearSelections={clearSelections} />
+            <ClearButton clearSelections={clearSelections} />
+          </div>
+          <div className="flex items-center gap-2 lg:contents">
+            {!useLocation && (
+              <InputField
+                type="text"
+                placeholder="Introduce el municipio"
+                searchTerm={inputValue}
+                onInputChange={handleInputChange}
+                disabled={!regionCode}
+              />
+            )}
+            <GasTypeSelector
+              priceKey={selectedFuel as string}
+              onChange={handleFuelChange}
+            />
+          </div>
         </nav>
 
         {loading && (
-          <div className={styles.loading} role="status" aria-live="polite">
-            <span className={styles.loadingDot} aria-hidden="true" />
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2 z-[1010] flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-line bg-surface/95 px-4 py-2 text-xs font-medium text-ink-soft shadow-float backdrop-blur-sm"
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent"
+              aria-hidden="true"
+            />
             Cargando gasolineras…
           </div>
         )}
@@ -482,32 +509,65 @@ export default function Home(): JSX.Element {
             fallbackZoom={fallbackZoom}
             viewKey={mapViewKey}
             averagePrice={averagePrice}
+            selectedFuelKey={selectedFuel}
             focusedStation={focusedStation}
             focusNonce={focusNonce}
             onToggleFavorite={handleToggleFavorite}
           />
         ) : (
-          <div className={styles.mapPlaceholder}>
-            <span className={styles.mapPlaceholderText}>
-              Selecciona una comunidad autónoma para ver el mapa
-            </span>
+          <div className="relative flex h-[54svh] min-h-[380px] w-full items-center justify-center overflow-hidden border-y border-line bg-surface-subtle px-4 py-10 sm:h-[500px] lg:h-[clamp(580px,70vh,700px)] lg:min-h-[580px] lg:rounded-panel lg:border lg:border-line">
+            <div className="flex max-w-sm flex-col items-center text-center">
+              <div
+                className="grid h-14 w-14 place-items-center rounded-card border border-line bg-surface text-accent"
+                aria-hidden="true"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-6 w-6"
+                >
+                  <path d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13 6-3m-6 3V7m6 10 4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+              </div>
+              <p className="mt-5 text-xs font-medium text-ink-muted">
+                Mapa interactivo
+              </p>
+              <h2 className="mt-1 text-lg font-semibold leading-snug tracking-[-0.02em] text-ink sm:text-xl">
+                Selecciona una comunidad autónoma para ver el mapa
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-ink-muted">
+                Consulta precios, horarios y estaciones de servicio cerca de
+                ti.
+              </p>
+            </div>
           </div>
         )}
         <StationList
           stations={stationViews}
           searchTerm={searchTerm}
           useLocation={useLocation}
+          selectedFuelLabel={selectedFuelLabel}
+          averagePrice={averagePrice}
           onStationClick={handleStationClick}
           onToggleFavorite={handleToggleFavorite}
           resetKey={regionCode}
         />
         {showEmptyState && (
-          <div className={styles.emptyState} role="status">
-            <p>{emptyMessage}</p>
+          <div
+            className="absolute left-1/2 top-1/2 z-[1010] flex w-[min(88vw,420px)] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3.5 rounded-panel border border-line bg-surface/95 px-6 py-5 text-center text-ink shadow-pop backdrop-blur-md"
+            role="status"
+          >
+            <p className="text-sm font-medium leading-6 text-ink-soft">
+              {emptyMessage}
+            </p>
             {emptyActionLabel && (
               <button
                 type="button"
-                className={styles.emptyAction}
+                className="rounded-control bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
                 onClick={clearSearch}
               >
                 {emptyActionLabel}
