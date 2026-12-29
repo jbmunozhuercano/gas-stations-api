@@ -116,6 +116,7 @@ export default function Home(): JSX.Element {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [selectedFuel, setSelectedFuel] = useState<FuelKey>(DEFAULT_FUEL_KEY);
   const [hydrated, setHydrated] = useState(false);
+  const [sharedStationId, setSharedStationId] = useState<string | null>(null);
   const [mapBoundaryKey, setMapBoundaryKey] = useState(0);
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   const mapRowRef = useRef<HTMLDivElement>(null);
@@ -279,6 +280,7 @@ export default function Home(): JSX.Element {
   );
 
   const handleStationClick = useCallback((station: Station) => {
+    setSharedStationId(null);
     setFocusedStation(station);
     setFocusNonce((n) => n + 1);
     if (scrollTimerRef.current) {
@@ -316,6 +318,7 @@ export default function Home(): JSX.Element {
   const handleRegionChange = useCallback(
     (code: string) => {
       if (code) preloadGasStationsMap();
+      setSharedStationId(null);
       applyRegion(code);
       if (code) {
         writePreferences({ regionCode: code });
@@ -334,6 +337,10 @@ export default function Home(): JSX.Element {
     if (share.query !== undefined) {
       setInputValue(share.query);
       setSearchTerm(share.query);
+    }
+
+    if (share.stationId) {
+      setSharedStationId(share.stationId);
     }
 
     const urlFuel = share.fuelSlug
@@ -380,15 +387,38 @@ export default function Home(): JSX.Element {
   }, [applyRegion]);
 
   useEffect(() => {
+    if (!sharedStationId || !hydrated || loading) return;
+
+    if (regionCode) {
+      const station = stations.find(
+        (candidate) => candidate.IDEESS === sharedStationId,
+      );
+      if (station) {
+        setFocusedStation(station);
+        setFocusNonce((n) => n + 1);
+      }
+    }
+    setSharedStationId(null);
+  }, [sharedStationId, hydrated, loading, regionCode, stations]);
+
+  useEffect(() => {
     if (!hydrated || !hydratedRef.current) return;
 
     const nextUrl = buildShareStateUrl(window.location.href, {
       regionCode: regionCode || undefined,
       query: searchTerm,
       fuelSlug: getFuelByKey(selectedFuel)?.slug,
+      stationId: focusedStation?.IDEESS ?? sharedStationId ?? undefined,
     });
     window.history.replaceState(null, '', nextUrl);
-  }, [hydrated, regionCode, searchTerm, selectedFuel]);
+  }, [
+    hydrated,
+    regionCode,
+    searchTerm,
+    selectedFuel,
+    focusedStation,
+    sharedStationId,
+  ]);
 
   const handleRetry = useCallback(() => {
     if (!regionCode) return;
@@ -400,6 +430,7 @@ export default function Home(): JSX.Element {
   const handleLocationClick = useCallback(() => {
     if (!regionCode) return;
     debouncedFilter.cancel();
+    setSharedStationId(null);
     setUseLocation(false);
     setInputValue('');
     setSearchTerm('');
@@ -412,6 +443,7 @@ export default function Home(): JSX.Element {
 
   const clearSearch = useCallback(() => {
     debouncedFilter.cancel();
+    setSharedStationId(null);
     setInputValue('');
     setSearchTerm('');
     setUseLocation(false);
@@ -422,6 +454,7 @@ export default function Home(): JSX.Element {
   }, [debouncedFilter, clearError]);
 
   const clearSelections = useCallback(() => {
+    setSharedStationId(null);
     applyRegion('');
     clearRememberedRegion();
   }, [applyRegion]);
@@ -535,6 +568,40 @@ export default function Home(): JSX.Element {
     emptyActionLabel = 'Limpiar búsqueda';
   }
 
+  const filterAnnouncement = useMemo(() => {
+    if (!hydrated || !regionCode || loading || error) return '';
+    const count = filteredStations.length;
+    const stationNoun = count === 1 ? 'estación' : 'estaciones';
+
+    if (useLocation && hasCoordinates) {
+      return count === 0
+        ? 'No hay estaciones a menos de 3 km de tu ubicación.'
+        : `${count} ${stationNoun} a menos de 3 km de tu ubicación, ordenadas por ${selectedFuelLabel}.`;
+    }
+
+    if (hasSearch) {
+      const query = searchTerm.trim();
+      return count === 0
+        ? `Sin resultados para «${query}».`
+        : `Búsqueda «${query}»: ${count} ${stationNoun} ordenadas por ${selectedFuelLabel}.`;
+    }
+
+    return count === 0
+      ? 'No hay gasolineras disponibles en esta comunidad.'
+      : `${count} ${stationNoun} disponibles, ordenadas por ${selectedFuelLabel}.`;
+  }, [
+    hydrated,
+    regionCode,
+    loading,
+    error,
+    filteredStations.length,
+    useLocation,
+    hasCoordinates,
+    hasSearch,
+    searchTerm,
+    selectedFuelLabel,
+  ]);
+
   return (
     <main id="main-content" className="relative flex flex-1 flex-col">
       {(error || locationError) && (
@@ -595,6 +662,10 @@ export default function Home(): JSX.Element {
             />
           </div>
         </nav>
+
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {filterAnnouncement}
+        </p>
 
         {loading && (
           <div

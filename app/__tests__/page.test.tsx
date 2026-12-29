@@ -38,8 +38,17 @@ vi.mock('../utils/parsePrice', () => ({
 
 vi.mock('next/dynamic', () => ({
   default: () =>
-    function MockMap() {
-      return <div data-testid="map" />;
+    function MockMap({
+      focusedStation,
+    }: {
+      focusedStation?: { IDEESS?: string } | null;
+    }) {
+      return (
+        <div
+          data-testid="map"
+          data-focused={focusedStation?.IDEESS ?? ''}
+        />
+      );
     },
 }));
 
@@ -255,6 +264,40 @@ describe('Home UX and reliability', () => {
         String(input).includes('FiltroCCAA'),
       ),
     ).toHaveLength(0);
+  });
+
+  it('focuses and preserves a station shared through the URL', async () => {
+    window.history.replaceState(null, '', '/?ccaa=01&station=002');
+    mockMinistryFetch();
+    render(<Home />);
+
+    await waitForStationsLoaded();
+    await waitFor(() => {
+      expect(screen.getByTestId('map')).toHaveAttribute('data-focused', '002');
+    });
+    expect(window.location.search).toContain('station=002');
+  });
+
+  it('announces filter and fuel changes through a polite live region', async () => {
+    mockMinistryFetch();
+    render(<Home />);
+    await selectAndalucia();
+    await waitForStationsLoaded();
+
+    const initialAnnouncement = await screen.findByText(
+      '2 estaciones disponibles, ordenadas por Gasolina 95 E5.',
+    );
+    expect(initialAnnouncement).toHaveAttribute('aria-live', 'polite');
+    expect(initialAnnouncement).toHaveAttribute('aria-atomic', 'true');
+
+    const fuelSelect = screen.getByLabelText('Selecciona tipo de combustible');
+    await userEvent.selectOptions(fuelSelect, 'Precio Gasolina 98 E5');
+
+    expect(
+      await screen.findByText(
+        '2 estaciones disponibles, ordenadas por Gasolina 98 E5.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('keeps loading stations when sessionStorage writes fail', async () => {
