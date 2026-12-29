@@ -7,6 +7,7 @@ import { GasTypeSelector } from './components/GasTypeSelector';
 import { LocationButton } from './components/LocationButton';
 import { ClearButton } from './components/ClearButton';
 import { MapLegend } from './components/MapLegend';
+import { MapErrorBoundary } from './components/MapErrorBoundary';
 import { QuickCommunities } from './components/QuickCommunities';
 import { StationList } from './components/StationList';
 import { useGeolocation } from './hooks/useGeolocation';
@@ -115,6 +116,7 @@ export default function Home(): JSX.Element {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [selectedFuel, setSelectedFuel] = useState<FuelKey>(DEFAULT_FUEL_KEY);
   const [hydrated, setHydrated] = useState(false);
+  const [mapBoundaryKey, setMapBoundaryKey] = useState(0);
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   const mapRowRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -610,21 +612,26 @@ export default function Home(): JSX.Element {
 
         {showMap ? (
           <div className="relative">
-            <GasStationsMap
-              stations={stationViews}
-              centerLat={center.lat}
-              centerLon={center.lon}
-              showDistance={showDistance}
-              fallbackZoom={fallbackZoom}
-              viewKey={mapViewKey}
-              averagePrice={averagePrice}
-              selectedFuelKey={selectedFuel}
-              focusedStation={focusedStation}
-              focusNonce={focusNonce}
-              onToggleFavorite={handleToggleFavorite}
-              favoriteIds={favoriteIds}
-              openById={openById}
-            />
+            <MapErrorBoundary
+              key={`${mapBoundaryKey}-${regionCode}`}
+              onRetry={() => setMapBoundaryKey((key) => key + 1)}
+            >
+              <GasStationsMap
+                stations={stationViews}
+                centerLat={center.lat}
+                centerLon={center.lon}
+                showDistance={showDistance}
+                fallbackZoom={fallbackZoom}
+                viewKey={mapViewKey}
+                averagePrice={averagePrice}
+                selectedFuelKey={selectedFuel}
+                focusedStation={focusedStation}
+                focusNonce={focusNonce}
+                onToggleFavorite={handleToggleFavorite}
+                favoriteIds={favoriteIds}
+                openById={openById}
+              />
+            </MapErrorBoundary>
             <MapLegend />
           </div>
         ) : (
