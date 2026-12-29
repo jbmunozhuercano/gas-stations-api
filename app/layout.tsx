@@ -60,6 +60,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://gas-stations-api-hazel.vercel.app',
   },
+  manifest: '/manifest.webmanifest',
 };
 
 export const viewport: Viewport = {
