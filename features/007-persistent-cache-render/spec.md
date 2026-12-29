@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado y verificado en la rama `feat/004-tailwind-redesign` (pendiente de commit/merge). Parte de `feat/004-tailwind-redesign` y resuelve el follow-up de AC-2 estricta de `003-rendering-performance`. Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado y verificado en la rama `feat/004-tailwind-redesign` (pendiente de merge/release). Parte de `feat/004-tailwind-redesign` y resuelve el follow-up de AC-2 estricta de `003-rendering-performance`. Versión objetivo: siguiente minor posterior a `3.0.0`.
 
 ## Goal
 

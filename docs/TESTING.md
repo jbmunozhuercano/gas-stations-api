@@ -301,12 +301,15 @@ describe('GET /api/region', () => {
 
 ## Current Suite Status
 
-The project uses Vitest + React Testing Library with tests colocated in `__tests__/` directories. Run with `npm test -- --run` (currently 29 files and 214 tests). Relevant coverage for feature 007:
+The project uses Vitest + React Testing Library with tests colocated in `__tests__/` directories. Run with `npm test -- --run` (currently 31 files and 219 tests). Relevant coverage for feature 007:
 
 - `app/utils/__tests__/stationCache.test.ts` — persistence, expiry, corrupt data, LRU, quota and selective cleanup
 - `app/utils/__tests__/mapLoader.test.ts` — single cached import, idle/timeout preload, `saveData`, silent errors
 - `app/utils/__tests__/stationViewSpies.test.ts` — parse spies confirming no coordinate/price reparsing on fuel change
 - `app/__tests__/page.test.tsx` — session restore without fetch/spinner, preload triggers and incremental clock tick
 - `app/components/Select/__tests__/Select.test.tsx` — selection intent callback and disabled guard
+- `app/components/MapErrorBoundary/__tests__/MapErrorBoundary.test.tsx` — map fallback and retry
+- `app/utils/__tests__/shareState.test.ts` — shared `station` URL parameter
+- `app/__tests__/manifest.test.ts` — PWA manifest metadata and icons
 
 Run `npm run lint` (0 errors; pre-existing `coverage/block-navigation.js` warning) and `npm run build` before closing a feature.

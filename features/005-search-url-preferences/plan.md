@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto. No implementado. Detalle de requisitos en `spec.md`. Depende de que `004-tailwind-redesign` esté integrada.
+Implementado en `feat/004-tailwind-redesign` (pendiente de PR/merge/release). Detalle de requisitos en `spec.md`.
 
 ## Dependencia
 

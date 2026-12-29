@@ -6,7 +6,7 @@ Stable production SPA with:
 
 - Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute cache per community persisted in `sessionStorage` (up to 3 regions, LRU and quota-safe)
 - Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states, inline clear button and quick community chips
-- Shareable view state via URL (`ccaa`, `q`, `fuel`) with `replaceState`, plus versioned `localStorage` preferences for last community and fuel
+- Shareable view state via URL (`ccaa`, `q`, `fuel`, `station`) with `replaceState`, direct station links, and versioned `localStorage` preferences for last community and fuel
 - GPS geolocation, 3 km nearby-station filtering and distance sorting
 - Opening hours detection in `Europe/Madrid`, including schedules crossing midnight
 - Favorite stations persisted in `localStorage`, shown in the list and map popup, sorted first
@@ -14,13 +14,16 @@ Stable production SPA with:
 - Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection) with shared idempotent loader and intent-based preload, local marker assets, OpenStreetMap attribution, accessible marker titles
 - Viewport-based marker rendering, `fitBounds` framing, focused-marker halo and focus/popup handling
 - Accessible map color legend (collapsible on mobile), circular clusters with `99+` label, and protagonist fuel price with average delta in popup
+- Map error boundary with retry fallback that keeps the station list usable
+- Polite screen-reader announcements for filter, search, location and fuel changes
+- Installable PWA manifest with generated application icons
 - Skeleton placeholders for the station list while loading, with no duplicate live-region announcements
 - 50-station initial list limit with accessible «Ver más», CSS animations only (`prefers-reduced-motion` respected)
 - Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (214 tests) with coverage tooling
+- Vitest + React Testing Library suite (219 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -37,7 +40,7 @@ Delivered SDD features:
 - [ ] Increase test coverage to 80%+
 - [x] Unit and component test suite for utilities and key components (Vitest + RTL)
 - [ ] Add E2E tests for critical user flows
-- [ ] Implement error boundary for map component
+- [x] Implement error boundary for map component
 - [x] Loading, empty and error-with-retry states for data fetching and map placeholder
 - [x] Add loading skeletons for better UX during data fetch
 
@@ -60,7 +63,7 @@ Delivered SDD features:
 
 - [ ] Full WCAG 2.2 AA compliance audit
 - [ ] Keyboard navigation for map markers
-- [ ] Screen reader announcements for filter changes
+- [x] Screen reader announcements for filter changes
 - [ ] English language support
 - [x] Accessible list/card controls, marker labels/titles and reduced-motion support
 - [x] Mobile keyboard-aware filter bar
@@ -70,8 +73,8 @@ Delivered SDD features:
 - [ ] Price history charts (if API supports historical data)
 - [x] Favorite stations persisted in localStorage
 - [x] Share view via URL (community, query and fuel)
-- [ ] Share station via URL (direct link to a specific station)
-- [ ] PWA manifest for installability
+- [x] Share station via URL (direct link to a specific station)
+- [x] PWA manifest for installability
 
 ## Follow-ups (from 003)
 

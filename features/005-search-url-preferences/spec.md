@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto. No implementado. Parte del estado de `feat/004-tailwind-redesign` (pendiente de merge/release) y debe implementarse después de integrar esa rama. Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado en `feat/004-tailwind-redesign` (pendiente de PR/merge/release). Parte del estado de `004-tailwind-redesign`. Versión objetivo: siguiente minor posterior a `3.0.0`.
 
 ## Goal
 
