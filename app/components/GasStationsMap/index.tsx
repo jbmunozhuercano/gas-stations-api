@@ -20,6 +20,7 @@ import { StationCard } from '../StationCard';
 import type { Station } from '../../types/station';
 import type { LegacyStationView, StationView } from '../../utils/stationView';
 import type { MarkerColor, ViewportBounds } from '../../utils/mapViewport';
+import type { ShareResult } from '../../utils/shareUrl';
 import {
   getFramingTarget,
   getMarkerColor,
@@ -112,6 +113,7 @@ interface GasStationsMapProps {
   focusedStation: Station | null;
   focusNonce: number;
   onToggleFavorite: (ideess: string) => void;
+  onShareStation?: (station: Station) => Promise<ShareResult>;
   favoriteIds?: ReadonlySet<string>;
   openById?: ReadonlyMap<string, boolean | null>;
 }
@@ -129,6 +131,7 @@ interface StationMarkerProps {
   averagePrice: number;
   popupPadding: [number, number];
   onToggleFavorite: (ideess: string) => void;
+  onShare?: (station: Station) => Promise<ShareResult>;
   registerMarker: (ideess: string, marker: L.Marker | null) => void;
 }
 
@@ -145,6 +148,7 @@ const StationMarker = memo(function StationMarker({
   averagePrice,
   popupPadding,
   onToggleFavorite,
+  onShare,
   registerMarker,
 }: StationMarkerProps) {
   const position = useMemo<[number, number]>(() => [lat, lon], [lat, lon]);
@@ -175,6 +179,7 @@ const StationMarker = memo(function StationMarker({
           highlightFuelKey={highlightFuelKey}
           averagePrice={averagePrice}
           onToggleFavorite={onToggleFavorite}
+          onShare={onShare}
         />
       </Popup>
     </Marker>
@@ -351,6 +356,7 @@ const GasStationsMap = memo(function GasStationsMap({
   focusedStation,
   focusNonce,
   onToggleFavorite,
+  onShareStation,
   favoriteIds,
   openById,
 }: GasStationsMapProps) {
@@ -500,6 +506,7 @@ const GasStationsMap = memo(function GasStationsMap({
               isDesktop ? DESKTOP_POPUP_PADDING : MOBILE_POPUP_PADDING
             }
             onToggleFavorite={onToggleFavorite}
+            onShare={onShareStation}
             registerMarker={registerMarker}
           />
         );

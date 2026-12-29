@@ -6,18 +6,34 @@ import {
   type FuelSlug,
 } from '../constants/fuels';
 
+export type StationSort = 'precio' | 'distancia' | 'apertura';
+
 export interface ShareState {
   regionCode?: string;
   query?: string;
   fuelSlug?: FuelSlug;
   stationId?: string;
+  openOnly?: boolean;
+  sort?: StationSort;
 }
 
 const MAX_QUERY_LENGTH = 80;
 const REGION_CODE_PATTERN = /^\d{2}$/;
 const MAX_STATION_ID_LENGTH = 20;
 const STATION_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
-const SHARE_KEYS = ['ccaa', 'q', 'fuel', 'station'] as const;
+const SHARE_KEYS = ['ccaa', 'q', 'fuel', 'station', 'open', 'sort'] as const;
+const STATION_SORTS: readonly StationSort[] = [
+  'precio',
+  'distancia',
+  'apertura',
+];
+
+export function isStationSort(value: unknown): value is StationSort {
+  return (
+    typeof value === 'string' &&
+    STATION_SORTS.includes(value as StationSort)
+  );
+}
 
 function normalizeQuery(value: string): string | undefined {
   const trimmed = value.trim().slice(0, MAX_QUERY_LENGTH);
@@ -42,6 +58,10 @@ function normalizeStationId(value: string | null): string | undefined {
   return trimmed;
 }
 
+function normalizeSort(value: string | null): StationSort | undefined {
+  return isStationSort(value) ? value : undefined;
+}
+
 export function parseShareState(search: string): ShareState {
   const params = new URLSearchParams(
     search.startsWith('?') ? search.slice(1) : search,
@@ -52,8 +72,10 @@ export function parseShareState(search: string): ShareState {
   const rawFuel = params.get('fuel');
   const fuelSlug = rawFuel && isFuelSlug(rawFuel) ? rawFuel : undefined;
   const stationId = normalizeStationId(params.get('station'));
+  const openOnly = params.get('open') === '1' ? true : undefined;
+  const sort = normalizeSort(params.get('sort'));
 
-  return { regionCode, query, fuelSlug, stationId };
+  return { regionCode, query, fuelSlug, stationId, openOnly, sort };
 }
 
 export function buildShareStateQuery(state: ShareState): string {
@@ -77,6 +99,11 @@ export function buildShareStateQuery(state: ShareState): string {
     ? normalizeStationId(state.stationId)
     : undefined;
   if (stationId) params.set('station', stationId);
+
+  if (state.openOnly === true) params.set('open', '1');
+
+  const sort = normalizeSort(state.sort ?? null);
+  if (sort && sort !== 'precio') params.set('sort', sort);
 
   return params.toString();
 }

@@ -1,8 +1,21 @@
-import { Fragment, JSX, memo } from 'react';
+import {
+  Fragment,
+  JSX,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { Station } from '../../types/station';
 import { isStationOpen } from '../../utils/stationHours';
 import { splitSchedule } from '../../utils/formatSchedule';
-import { formatDelta, formatPrice } from '../../utils/priceFormat';
+import {
+  formatDelta,
+  formatPrice,
+  formatTankDifference,
+} from '../../utils/priceFormat';
+import type { ShareResult } from '../../utils/shareUrl';
 import { parsePrice } from '../../utils/stationView';
 
 interface StationCardProps {
@@ -13,6 +26,7 @@ interface StationCardProps {
   highlightFuelKey?: keyof Station;
   averagePrice?: number;
   onToggleFavorite?: (ideess: string) => void;
+  onShare?: (station: Station) => Promise<ShareResult>;
 }
 
 type FuelPriceKey =
@@ -44,7 +58,35 @@ export const StationCard = memo(function StationCard({
   highlightFuelKey,
   averagePrice,
   onToggleFavorite,
+  onShare,
 }: StationCardProps): JSX.Element {
+  const [shareStatus, setShareStatus] = useState<
+    'idle' | 'shared' | 'copied' | 'error'
+  >('idle');
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
+  const handleShare = useCallback(async () => {
+    if (!onShare) return;
+    let result: ShareResult;
+    try {
+      result = await onShare(station);
+    } catch {
+      result = 'error';
+    }
+    if (result === 'cancelled') return;
+    setShareStatus(result === 'shared' || result === 'copied' ? result : 'error');
+    if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = setTimeout(() => {
+      shareTimerRef.current = null;
+      setShareStatus('idle');
+    }, 3000);
+  }, [onShare, station]);
   const stationIsOpen =
     isOpen === undefined ? isStationOpen(station.Horario) : isOpen;
   const scheduleLines = splitSchedule(station.Horario);
@@ -66,6 +108,20 @@ export const StationCard = memo(function StationCard({
     Number.isFinite(highlightedPriceValue)
       ? formatDelta(highlightedPriceValue - averagePrice)
       : null;
+  const tankDifference =
+    Number.isFinite(highlightedPriceValue) &&
+    averagePrice !== undefined &&
+    Number.isFinite(averagePrice)
+      ? formatTankDifference(highlightedPriceValue - averagePrice)
+      : null;
+  const shareMessage =
+    shareStatus === 'copied'
+      ? 'Enlace copiado'
+      : shareStatus === 'shared'
+        ? 'Enlace compartido'
+        : shareStatus === 'error'
+          ? 'No se pudo compartir el enlace'
+          : null;
 
   return (
     <div className="flex w-full flex-col text-ink">
@@ -83,67 +139,127 @@ export const StationCard = memo(function StationCard({
             </span>
           )}
         </div>
-        {onToggleFavorite && (
-          <button
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-control border transition-colors ${
-              isFavorite
-                ? 'border-red-100 bg-red-50 text-signal-red hover:bg-red-100'
-                : 'border-line bg-surface text-ink-faint hover:bg-surface-muted hover:text-ink-soft'
-            }`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleFavorite(station.IDEESS);
-            }}
-            aria-label={
-              isFavorite ? 'Quitar de favoritas' : 'Marcar como favorita'
-            }
-            type="button"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              focusable="false"
-            >
-              {isFavorite ? (
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-              ) : (
-                <path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z" />
-              )}
-            </svg>
-          </button>
+        {(onShare || onToggleFavorite) && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onShare && (
+              <button
+                type="button"
+                className="inline-flex h-8 items-center justify-center gap-1 rounded-control border border-line bg-surface px-2 text-[0.68rem] font-medium text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleShare();
+                }}
+                aria-label={`Compartir estación ${station.Rótulo}`}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="m8.6 10.7 6.8-4.2M8.6 13.3l6.8 4.2" />
+                </svg>
+                Compartir
+              </button>
+            )}
+            {onToggleFavorite && (
+              <button
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-control border transition-colors ${
+                  isFavorite
+                    ? 'border-red-100 bg-red-50 text-signal-red hover:bg-red-100'
+                    : 'border-line bg-surface text-ink-faint hover:bg-surface-muted hover:text-ink-soft'
+                }`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(station.IDEESS);
+                }}
+                aria-label={
+                  isFavorite ? 'Quitar de favoritas' : 'Marcar como favorita'
+                }
+                type="button"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  {isFavorite ? (
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                  ) : (
+                    <path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z" />
+                  )}
+                </svg>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
-      <div className="mt-3 flex items-end justify-between gap-3 rounded-card border border-line bg-surface-subtle px-3 py-2.5">
-        <div className="min-w-0">
-          <p className="text-[0.65rem] font-medium text-ink-muted">
-            {highlightedFuel.label}
-          </p>
-          <p
-            className={`mt-0.5 font-mono text-2xl font-semibold leading-none tracking-[-0.03em] tabular-nums ${
-              highlightedPrice ? 'text-ink' : 'text-ink-muted'
-            }`}
-          >
-            {highlightedPrice ? `${highlightedPrice}€` : 'N/D'}
-          </p>
+      <div className="mt-3 rounded-card border border-line bg-surface-subtle px-3 py-2.5">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[0.65rem] font-medium text-ink-muted">
+              {highlightedFuel.label}
+            </p>
+            <p
+              className={`mt-0.5 font-mono text-2xl font-semibold leading-none tracking-[-0.03em] tabular-nums ${
+                highlightedPrice ? 'text-ink' : 'text-ink-muted'
+              }`}
+            >
+              {highlightedPrice ? `${highlightedPrice}€` : 'N/D'}
+            </p>
+          </div>
+          {highlightedDelta && (
+            <span
+              className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
+                highlightedDelta.tone === 'below'
+                  ? 'text-signal-green'
+                  : 'text-signal-red'
+              }`}
+              title={`Diferencia con la media (${averagePriceText} €)`}
+            >
+              {highlightedDelta.text}
+            </span>
+          )}
         </div>
-        {highlightedDelta && (
-          <span
-            className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
-              highlightedDelta.tone === 'below'
+        {tankDifference && (
+          <p
+            className={`mt-1.5 text-right text-[0.68rem] font-medium ${
+              tankDifference.tone === 'below'
                 ? 'text-signal-green'
                 : 'text-signal-red'
             }`}
-            title={`Diferencia con la media (${averagePriceText} €)`}
           >
-            {highlightedDelta.text}
-          </span>
+            {tankDifference.text}
+          </p>
         )}
       </div>
+      {onShare && (
+        <div className="min-h-4">
+          <span
+            role="status"
+            aria-live="polite"
+            className={`block text-right text-[0.65rem] font-medium ${
+              shareStatus === 'error' ? 'text-signal-red' : 'text-ink-muted'
+            }`}
+          >
+            {shareMessage ?? ''}
+          </span>
+        </div>
+      )}
 
       <dl className="mt-2 grid grid-cols-[38%_62%] items-start">
         <dt className={dtClass}>Municipio</dt>

@@ -92,6 +92,8 @@ function renderList(overrides: {
   stations?: Station[];
   priceKey?: keyof Station;
   averagePrice?: number;
+  sort?: 'precio' | 'distancia' | 'apertura';
+  hasLocation?: boolean;
 } = {}) {
   const {
     favorites = [],
@@ -383,5 +385,129 @@ describe('StationList long result limit', () => {
         hidden: true,
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('StationList configurable sorting', () => {
+  const stationsWithDistances: Station[] = [
+    { ...mockStations[0], distance: 2.4 },
+    { ...mockStations[1], distance: 0.8 },
+    { ...mockStations[2], distance: 1.2 },
+  ];
+
+  it('sorts by distance when location is active and keeps favorites first', () => {
+    renderList({
+      stations: stationsWithDistances,
+      favorites: ['003'],
+      sort: 'distancia',
+      hasLocation: true,
+    });
+
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
+    expect(items[0]).toHaveTextContent('Station C');
+    expect(items[1]).toHaveTextContent('Station B');
+    expect(items[2]).toHaveTextContent('Station A');
+    expect(screen.getByText('Ordenadas por Distancia')).toBeInTheDocument();
+  });
+
+  it('falls back to price when distance sort has no active location', () => {
+    renderList({
+      stations: stationsWithDistances,
+      sort: 'distancia',
+      hasLocation: false,
+    });
+
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
+    expect(items[0]).toHaveTextContent('Station B');
+    expect(items[1]).toHaveTextContent('Station A');
+    expect(items[2]).toHaveTextContent('Station C');
+    expect(
+      screen.getByText('Ordenadas por Gasolina 95 E5'),
+    ).toBeInTheDocument();
+  });
+
+  it('sorts by open, unknown and closed stations with price within each group', () => {
+    const stationsWithStatuses: Station[] = [
+      {
+        ...mockStations[0],
+        Rótulo: 'Closed station',
+        Horario: 'L-V: 02:00-04:00',
+        'Precio Gasolina 95 E5': '1,40',
+      },
+      {
+        ...mockStations[1],
+        Rótulo: 'Unknown station',
+        Horario: '',
+        'Precio Gasolina 95 E5': '1,35',
+      },
+      {
+        ...mockStations[2],
+        Rótulo: 'Open station',
+        Horario: 'L-D: 06:00-22:00',
+        'Precio Gasolina 95 E5': '1,50',
+      },
+    ];
+
+    renderList({ stations: stationsWithStatuses, sort: 'apertura' });
+
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
+    expect(items[0]).toHaveTextContent('Open station');
+    expect(items[1]).toHaveTextContent('Unknown station');
+    expect(items[2]).toHaveTextContent('Closed station');
+    expect(
+      screen.getByText('Ordenadas por Abiertas primero'),
+    ).toBeInTheDocument();
+  });
+
+  it('sorts before applying the initial 50 result limit', () => {
+    const manyStations: Station[] = Array.from({ length: 55 }, (_, index) => ({
+      ...mockStations[0],
+      IDEESS: `S${String(index).padStart(3, '0')}`,
+      Rótulo: `Station ${index}`,
+      'Precio Gasolina 95 E5': `1,${String(99 - index).padStart(2, '0')}`,
+      distance: index + 0.1,
+    }));
+
+    renderList({
+      stations: manyStations,
+      sort: 'distancia',
+      hasLocation: true,
+    });
+
+    const items = screen.getAllByRole('button', {
+      name: /ver station \d+ en el mapa/i,
+      hidden: true,
+    });
+    expect(items).toHaveLength(50);
+    expect(items[0]).toHaveTextContent('Station 0');
+    expect(items[49]).toHaveTextContent('Station 49');
+    expect(
+      screen.getByRole('button', {
+        name: 'Ver más gasolineras (5 restantes)',
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Ver más gasolineras (5 restantes)',
+        hidden: true,
+      }),
+    );
+    expect(
+      screen.getAllByRole('button', {
+        name: /ver station \d+ en el mapa/i,
+        hidden: true,
+      }),
+    ).toHaveLength(55);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -40,14 +41,27 @@ vi.mock('next/dynamic', () => ({
   default: () =>
     function MockMap({
       focusedStation,
+      onShareStation,
     }: {
-      focusedStation?: { IDEESS?: string } | null;
+      focusedStation?: Station | null;
+      onShareStation?: (station: Station) => Promise<string>;
     }) {
       return (
         <div
           data-testid="map"
           data-focused={focusedStation?.IDEESS ?? ''}
-        />
+        >
+          {focusedStation && onShareStation && (
+            <button
+              type="button"
+              onClick={() => {
+                void onShareStation(focusedStation);
+              }}
+            >
+              Compartir estación desde el mapa
+            </button>
+          )}
+        </div>
       );
     },
 }));
@@ -98,7 +112,7 @@ function jsonResponse(data: unknown): Response {
   } as Response;
 }
 
-function mockMinistryFetch() {
+function mockMinistryFetch(stations: Station[] = mockStations) {
   return vi.spyOn(global, 'fetch').mockImplementation((input) => {
     const url = String(input);
     if (url.includes('ComunidadesAutonomas')) {
@@ -106,7 +120,7 @@ function mockMinistryFetch() {
     }
     if (url === stationsByRegionUrl('01')) {
       return Promise.resolve(
-        jsonResponse({ ListaEESSPrecio: mockStations }),
+        jsonResponse({ ListaEESSPrecio: stations }),
       );
     }
     return Promise.reject(new Error(`Unexpected URL: ${url}`));
@@ -770,4 +784,385 @@ describe('Home UX and reliability', () => {
       vi.useRealTimers();
     }
   });
+
+  it('filters open stations, updates count/media/announcement and clears the filter from the empty state', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+      const stations: Station[] = [
+        {
+          ...mockStations[0],
+          IDEESS: '001',
+          Rótulo: 'Abierta',
+          Municipio: 'Madrid',
+          Horario: 'L-D: 06:00-22:00',
+          'Precio Gasolina 95 E5': '1,50',
+        },
+        {
+          ...mockStations[1],
+          IDEESS: '002',
+          Rótulo: 'Cerrada',
+          Municipio: 'Madrid',
+          Horario: 'L-V: 02:00-04:00',
+          'Precio Gasolina 95 E5': '1,30',
+        },
+        {
+          ...mockStations[1],
+          IDEESS: '003',
+          Rótulo: 'Desconocida',
+          Municipio: 'Madrid',
+          Horario: '',
+          'Precio Gasolina 95 E5': '1,40',
+        },
+      ];
+      mockMinistryFetch(stations);
+      render(<Home />);
+
+      const regionSelect = await screen.findByRole('combobox', {
+        name: 'Selecciona una comunidad autónoma',
+      });
+      await waitFor(() => expect(regionSelect).toBeEnabled());
+      fireEvent.change(regionSelect, { target: { value: '01' } });
+      await waitForStationsLoaded();
+
+      const searchInput = screen.getByLabelText(
+        'Buscar por municipio, estación o código postal',
+      );
+      fireEvent.change(searchInput, { target: { value: 'madrid' } });
+      expect(
+        await screen.findByRole('button', {
+          name: 'Ver Abierta en el mapa',
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Ver Cerrada en el mapa',
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('3 estaciones')).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('checkbox', { name: 'Abiertas ahora' }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByText('3 estaciones')).not.toBeInTheDocument();
+      });
+      expect(screen.getByText('1 estación')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Ver Abierta en el mapa',
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', {
+          name: 'Ver Cerrada en el mapa',
+          hidden: true,
+        }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', {
+          name: 'Ver Desconocida en el mapa',
+          hidden: true,
+        }),
+      ).not.toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          'Búsqueda «madrid»: 1 estación abierta ahora, ordenadas por Gasolina 95 E5.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText('1,50 €')).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('checkbox', { name: 'Abiertas ahora' }),
+      );
+      await waitFor(() => {
+        expect(screen.getByText('3 estaciones')).toBeInTheDocument();
+      });
+      expect(window.location.search).not.toContain('open=1');
+      expect(searchInput).toHaveValue('madrid');
+      expect(regionSelect).toHaveValue('01');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the open-only empty state without clearing search and community', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+      const closedStations: Station[] = [
+        {
+          ...mockStations[0],
+          Rótulo: 'Cerrada A',
+          Municipio: 'Madrid',
+          Horario: 'L-V: 02:00-04:00',
+        },
+        {
+          ...mockStations[1],
+          Rótulo: 'Desconocida B',
+          Municipio: 'Madrid',
+          Horario: '',
+        },
+      ];
+      mockMinistryFetch(closedStations);
+      render(<Home />);
+
+      const regionSelect = await screen.findByRole('combobox', {
+        name: 'Selecciona una comunidad autónoma',
+      });
+      await waitFor(() => expect(regionSelect).toBeEnabled());
+      fireEvent.change(regionSelect, { target: { value: '01' } });
+      await waitForStationsLoaded();
+
+      const searchInput = screen.getByLabelText(
+        'Buscar por municipio, estación o código postal',
+      );
+      fireEvent.change(searchInput, { target: { value: 'madrid' } });
+      expect(await screen.findByText('2 estaciones')).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('checkbox', { name: 'Abiertas ahora' }),
+      );
+
+      expect(
+        await screen.findByText(
+          'No hay estaciones abiertas ahora con los filtros actuales.',
+        ),
+      ).toBeInTheDocument();
+      expect(searchInput).toHaveValue('madrid');
+      expect(regionSelect).toHaveValue('01');
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Quitar filtro' }),
+      );
+      expect(await screen.findByText('2 estaciones')).toBeInTheDocument();
+      expect(searchInput).toHaveValue('madrid');
+      expect(regionSelect).toHaveValue('01');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hydrates open and sort from the URL and includes them in the synced URL', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?ccaa=01&q=estacion&fuel=gasolina98&open=1&sort=apertura&station=002',
+    );
+    mockMinistryFetch();
+    render(<Home />);
+
+    await waitForStationsLoaded();
+    await waitFor(() => {
+      expect(screen.getByTestId('map')).toHaveAttribute('data-focused', '002');
+    });
+    expect(
+      screen.getByRole('checkbox', { name: 'Abiertas ahora' }),
+    ).toBeChecked();
+    expect(screen.getByLabelText('Ordenar por')).toHaveValue('apertura');
+    expect(
+      screen.getByLabelText('Buscar por municipio, estación o código postal'),
+    ).toHaveValue('estacion');
+    expect(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+    ).toHaveValue('Precio Gasolina 98 E5');
+    expect(window.location.search).toContain('open=1');
+    expect(window.location.search).toContain('sort=apertura');
+  });
+
+  it('ignores an invalid sort value and normalizes distance without location to price', async () => {
+    window.history.replaceState(null, '', '/?ccaa=01&sort=invalido');
+    mockMinistryFetch();
+    render(<Home />);
+
+    await waitForStationsLoaded();
+    expect(screen.getByLabelText('Ordenar por')).toHaveValue('precio');
+    expect(
+      screen.getByRole('option', { name: 'Distancia' }),
+    ).toBeDisabled();
+    expect(window.location.search).not.toContain('sort=');
+    cleanup();
+
+    window.history.replaceState(null, '', '/?ccaa=01&sort=distancia');
+    render(<Home />);
+    await waitForStationsLoaded();
+    expect(screen.getByLabelText('Ordenar por')).toHaveValue('precio');
+    await waitFor(() => {
+      expect(window.location.search).not.toContain('sort=distancia');
+    });
+  });
+
+  it('updates the list order, header and URL when selecting a sort mode', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+      const stations: Station[] = [
+        {
+          ...mockStations[0],
+          IDEESS: '001',
+          Rótulo: 'Cerrada',
+          Municipio: 'Madrid',
+          Horario: 'L-V: 02:00-04:00',
+          'Precio Gasolina 95 E5': '1,20',
+        },
+        {
+          ...mockStations[1],
+          IDEESS: '002',
+          Rótulo: 'Abierta cara',
+          Municipio: 'Madrid',
+          Horario: 'L-D: 06:00-22:00',
+          'Precio Gasolina 95 E5': '1,60',
+        },
+        {
+          ...mockStations[1],
+          IDEESS: '003',
+          Rótulo: 'Abierta barata',
+          Municipio: 'Madrid',
+          Horario: 'L-D: 06:00-22:00',
+          'Precio Gasolina 95 E5': '1,40',
+        },
+      ];
+      mockMinistryFetch(stations);
+      render(<Home />);
+
+      const regionSelect = await screen.findByRole('combobox', {
+        name: 'Selecciona una comunidad autónoma',
+      });
+      await waitFor(() => expect(regionSelect).toBeEnabled());
+      fireEvent.change(regionSelect, { target: { value: '01' } });
+      await waitForStationsLoaded();
+      fireEvent.change(
+        screen.getByLabelText('Buscar por municipio, estación o código postal'),
+        { target: { value: 'madrid' } },
+      );
+
+      await screen.findByText('3 estaciones');
+      fireEvent.change(screen.getByLabelText('Ordenar por'), {
+        target: { value: 'apertura' },
+      });
+
+      const items = await screen.findAllByRole('button', {
+        name: /ver .* en el mapa/i,
+        hidden: true,
+      });
+      expect(items[0]).toHaveTextContent('Abierta barata');
+      expect(items[1]).toHaveTextContent('Abierta cara');
+      expect(items[2]).toHaveTextContent('Cerrada');
+      expect(
+        screen.getByText('Ordenadas por Abiertas primero'),
+      ).toBeInTheDocument();
+      expect(window.location.search).toContain('sort=apertura');
+
+      fireEvent.change(screen.getByLabelText('Ordenar por'), {
+        target: { value: 'precio' },
+      });
+      await waitFor(() => {
+        expect(window.location.search).not.toContain('sort=');
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears open and sort filters with Limpiar todas las selecciones', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?ccaa=01&open=1&sort=apertura',
+    );
+    mockMinistryFetch();
+    render(<Home />);
+    await waitForStationsLoaded();
+    expect(
+      screen.getByRole('checkbox', { name: 'Abiertas ahora' }),
+    ).toBeChecked();
+    expect(screen.getByLabelText('Ordenar por')).toHaveValue('apertura');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Limpiar todas las selecciones' }),
+    );
+
+    expect(
+      screen.getByRole('checkbox', { name: 'Abiertas ahora' }),
+    ).not.toBeChecked();
+    expect(screen.getByLabelText('Ordenar por')).toHaveValue('precio');
+    expect(window.location.search).not.toContain('open=1');
+    expect(window.location.search).not.toContain('sort=');
+  });
+
+  it('shares the focused station as an absolute URL with view state and no coordinates', async () => {
+    const openStation: Station = {
+      ...mockStations[0],
+      IDEESS: '001',
+      Horario: '24h',
+    };
+    const secondStation: Station = {
+      ...mockStations[1],
+      IDEESS: '002',
+      Horario: '24h',
+    };
+    window.history.replaceState(
+      null,
+      '',
+      '/?ccaa=01&q=estacion&fuel=gasoleo-a&open=1&sort=apertura&station=002',
+    );
+    mockMinistryFetch([openStation, secondStation]);
+
+    const share = vi.fn().mockResolvedValue(undefined);
+    const writeClipboard = vi.fn().mockResolvedValue(undefined);
+    const originalShare = Object.getOwnPropertyDescriptor(navigator, 'share');
+    const originalClipboard = Object.getOwnPropertyDescriptor(
+      navigator,
+      'clipboard',
+    );
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: share,
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeClipboard },
+    });
+
+    try {
+      render(<Home />);
+      await waitForStationsLoaded();
+      const shareButton = await screen.findByRole('button', {
+        name: 'Compartir estación desde el mapa',
+      });
+
+      fireEvent.click(shareButton);
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+
+      const sharedData = share.mock.calls[0][0];
+      const sharedUrl = new URL(sharedData.url);
+      expect(sharedUrl.origin).toBe(window.location.origin);
+      expect(sharedUrl.pathname).toBe('/');
+      expect(sharedUrl.searchParams.get('ccaa')).toBe('01');
+      expect(sharedUrl.searchParams.get('q')).toBe('estacion');
+      expect(sharedUrl.searchParams.get('fuel')).toBe('gasoleo-a');
+      expect(sharedUrl.searchParams.get('open')).toBe('1');
+      expect(sharedUrl.searchParams.get('sort')).toBe('apertura');
+      expect(sharedUrl.searchParams.get('station')).toBe('002');
+      expect(sharedUrl.searchParams.has('lat')).toBe(false);
+      expect(sharedUrl.searchParams.has('lon')).toBe(false);
+      expect(writeClipboard).not.toHaveBeenCalled();
+    } finally {
+      if (originalShare) {
+        Object.defineProperty(navigator, 'share', originalShare);
+      } else {
+        delete (navigator as Navigator & { share?: unknown }).share;
+      }
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      } else {
+        delete (navigator as Navigator & { clipboard?: unknown }).clipboard;
+      }
+    }
+  });
+
 });

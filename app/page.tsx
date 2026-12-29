@@ -31,8 +31,12 @@ import {
 import {
   buildShareStateUrl,
   getFuelKeyFromSlug,
+  isStationSort,
   parseShareState,
+  type StationSort,
 } from './utils/shareState';
+import { shareOrCopyUrl, type ShareResult } from './utils/shareUrl';
+import { filterOpenStations } from './utils/stationSort';
 import {
   filterStationsBySearch,
   normalizeSearchText,
@@ -118,6 +122,8 @@ export default function Home(): JSX.Element {
   const [hydrated, setHydrated] = useState(false);
   const [sharedStationId, setSharedStationId] = useState<string | null>(null);
   const [mapBoundaryKey, setMapBoundaryKey] = useState(0);
+  const [openOnly, setOpenOnly] = useState(false);
+  const [sort, setSort] = useState<StationSort>('precio');
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   const mapRowRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -167,6 +173,17 @@ export default function Home(): JSX.Element {
     getCurrentLocation,
     clearError,
   } = useGeolocation();
+
+  const hasCoordinates = latitude !== null && longitude !== null;
+  const hasActiveLocation = useLocation && hasCoordinates;
+  const effectiveSort: StationSort =
+    sort === 'distancia' && !hasActiveLocation ? 'precio' : sort;
+
+  useEffect(() => {
+    if (sort === 'distancia' && !hasActiveLocation) {
+      setSort('precio');
+    }
+  }, [sort, hasActiveLocation]);
 
   useEffect(() => {
     if (!locationRequested || locationLoading) return;
@@ -279,6 +296,11 @@ export default function Home(): JSX.Element {
     [stationViews, referenceNow],
   );
 
+  const displayViews = useMemo(
+    () => (openOnly ? filterOpenStations(stationViews, openById) : stationViews),
+    [openOnly, stationViews, openById],
+  );
+
   const handleStationClick = useCallback((station: Station) => {
     setSharedStationId(null);
     setFocusedStation(station);
@@ -324,6 +346,8 @@ export default function Home(): JSX.Element {
         writePreferences({ regionCode: code });
       } else {
         clearRememberedRegion();
+        setOpenOnly(false);
+        setSort('precio');
       }
     },
     [applyRegion],
@@ -341,6 +365,13 @@ export default function Home(): JSX.Element {
 
     if (share.stationId) {
       setSharedStationId(share.stationId);
+    }
+
+    if (share.openOnly) {
+      setOpenOnly(true);
+    }
+    if (share.sort) {
+      setSort(share.sort === 'distancia' ? 'precio' : share.sort);
     }
 
     const urlFuel = share.fuelSlug
@@ -390,16 +421,16 @@ export default function Home(): JSX.Element {
     if (!sharedStationId || !hydrated || loading) return;
 
     if (regionCode) {
-      const station = stations.find(
-        (candidate) => candidate.IDEESS === sharedStationId,
+      const station = displayViews.find(
+        (view) => view.station.IDEESS === sharedStationId,
       );
       if (station) {
-        setFocusedStation(station);
+        setFocusedStation(station.station);
         setFocusNonce((n) => n + 1);
       }
     }
     setSharedStationId(null);
-  }, [sharedStationId, hydrated, loading, regionCode, stations]);
+  }, [sharedStationId, hydrated, loading, regionCode, displayViews]);
 
   useEffect(() => {
     if (!hydrated || !hydratedRef.current) return;
@@ -409,6 +440,8 @@ export default function Home(): JSX.Element {
       query: searchTerm,
       fuelSlug: getFuelByKey(selectedFuel)?.slug,
       stationId: focusedStation?.IDEESS ?? sharedStationId ?? undefined,
+      openOnly,
+      sort: effectiveSort,
     });
     window.history.replaceState(null, '', nextUrl);
   }, [
@@ -418,6 +451,8 @@ export default function Home(): JSX.Element {
     selectedFuel,
     focusedStation,
     sharedStationId,
+    openOnly,
+    effectiveSort,
   ]);
 
   const handleRetry = useCallback(() => {
@@ -453,8 +488,14 @@ export default function Home(): JSX.Element {
     clearError();
   }, [debouncedFilter, clearError]);
 
+  const clearOpenFilter = useCallback(() => {
+    setOpenOnly(false);
+  }, []);
+
   const clearSelections = useCallback(() => {
     setSharedStationId(null);
+    setOpenOnly(false);
+    setSort('precio');
     applyRegion('');
     clearRememberedRegion();
   }, [applyRegion]);
@@ -486,7 +527,34 @@ export default function Home(): JSX.Element {
     [clearError],
   );
 
-  const hasCoordinates = latitude !== null && longitude !== null;
+  const handleSortChange = useCallback(
+    (value: string) => {
+      if (!isStationSort(value)) return;
+      if (value === 'distancia' && !hasActiveLocation) return;
+      setSort(value);
+    },
+    [hasActiveLocation],
+  );
+
+  const handleShareStation = useCallback(
+    async (station: Station): Promise<ShareResult> => {
+      const path = buildShareStateUrl(window.location.href, {
+        regionCode: regionCode || undefined,
+        query: searchTerm,
+        fuelSlug: getFuelByKey(selectedFuel)?.slug,
+        stationId: station.IDEESS,
+        openOnly,
+        sort: effectiveSort,
+      });
+      const url = new URL(path, window.location.origin).toString();
+      return shareOrCopyUrl({
+        title: `${station.Rótulo} · Precios de combustible`,
+        text: `Consulta el precio y el horario de ${station.Rótulo} en ${station.Municipio}.`,
+        url,
+      });
+    },
+    [regionCode, searchTerm, selectedFuel, openOnly, effectiveSort],
+  );
 
   const center = useMemo<{ lat: number; lon: number }>(() => {
     if (useLocation && hasCoordinates) {
@@ -496,7 +564,7 @@ export default function Home(): JSX.Element {
     let sumLat = 0;
     let sumLon = 0;
     let count = 0;
-    for (const view of baseViews) {
+    for (const view of displayViews) {
       if (Number.isFinite(view.lat) && Number.isFinite(view.lon)) {
         sumLat += view.lat;
         sumLon += view.lon;
@@ -512,7 +580,7 @@ export default function Home(): JSX.Element {
       return { lat: regionCenter[0], lon: regionCenter[1] };
     }
     return { lat: 40.4168, lon: -3.7038 };
-  }, [useLocation, hasCoordinates, latitude, longitude, baseViews, regionCode]);
+  }, [useLocation, hasCoordinates, latitude, longitude, displayViews, regionCode]);
 
   const fallbackZoom = useMemo(() => {
     if (useLocation && hasCoordinates) return 12;
@@ -523,8 +591,8 @@ export default function Home(): JSX.Element {
 
   const mapViewKey = useMemo(() => {
     const sample =
-      filteredStations.length > 0
-        ? `${filteredStations.length}:${filteredStations[0].IDEESS}:${filteredStations[filteredStations.length - 1].IDEESS}`
+      displayViews.length > 0
+        ? `${displayViews.length}:${displayViews[0].station.IDEESS}:${displayViews[displayViews.length - 1].station.IDEESS}`
         : '0';
     const searchKey =
       useLocation && hasCoordinates
@@ -538,15 +606,15 @@ export default function Home(): JSX.Element {
     hasCoordinates,
     latitude,
     longitude,
-    filteredStations,
+    displayViews,
   ]);
 
   const showDistance = !!(useLocation && hasCoordinates);
   const showMap = Boolean(regionCode);
 
   const averagePrice = useMemo(
-    () => getAveragePrice(stationViews),
-    [stationViews],
+    () => getAveragePrice(displayViews),
+    [displayViews],
   );
 
   const selectedFuelLabel = useMemo(
@@ -555,51 +623,87 @@ export default function Home(): JSX.Element {
   );
 
   const hasSearch = normalizeSearchText(searchTerm).length > 0;
+  const searchHasResults = filteredStations.length > 0;
+  const filteredByOpenOnly =
+    openOnly && searchHasResults && displayViews.length === 0;
   const showEmptyState =
-    !!regionCode && !loading && !error && filteredStations.length === 0;
+    !!regionCode && !loading && !error && displayViews.length === 0;
 
   let emptyMessage = 'No hay gasolineras disponibles en esta comunidad.';
   let emptyActionLabel: string | null = null;
-  if (useLocation) {
+  let emptyAction: (() => void) | null = null;
+  if (filteredByOpenOnly) {
+    emptyMessage =
+      'No hay estaciones abiertas ahora con los filtros actuales.';
+    emptyActionLabel = 'Quitar filtro';
+    emptyAction = clearOpenFilter;
+  } else if (useLocation) {
     emptyMessage = 'No hay gasolineras en un radio de 3 km de tu ubicación.';
     emptyActionLabel = 'Ver todas las gasolineras';
+    emptyAction = clearSearch;
   } else if (hasSearch) {
     emptyMessage = `No se encontraron gasolineras para «${inputValue.trim()}».`;
     emptyActionLabel = 'Limpiar búsqueda';
+    emptyAction = clearSearch;
   }
 
   const filterAnnouncement = useMemo(() => {
     if (!hydrated || !regionCode || loading || error) return '';
-    const count = filteredStations.length;
+    const count = displayViews.length;
     const stationNoun = count === 1 ? 'estación' : 'estaciones';
+    const orderLabel =
+      effectiveSort === 'precio'
+        ? selectedFuelLabel
+        : effectiveSort === 'distancia'
+          ? 'distancia'
+          : 'apertura';
+    const openQualifier = openOnly
+      ? count === 1
+        ? ' abierta ahora'
+        : ' abiertas ahora'
+      : '';
 
     if (useLocation && hasCoordinates) {
       return count === 0
-        ? 'No hay estaciones a menos de 3 km de tu ubicación.'
-        : `${count} ${stationNoun} a menos de 3 km de tu ubicación, ordenadas por ${selectedFuelLabel}.`;
+        ? openOnly
+          ? 'No hay estaciones abiertas ahora a menos de 3 km de tu ubicación.'
+          : 'No hay estaciones a menos de 3 km de tu ubicación.'
+        : `${count} ${stationNoun}${openQualifier} a menos de 3 km de tu ubicación, ordenadas por ${orderLabel}.`;
     }
 
     if (hasSearch) {
       const query = searchTerm.trim();
-      return count === 0
-        ? `Sin resultados para «${query}».`
-        : `Búsqueda «${query}»: ${count} ${stationNoun} ordenadas por ${selectedFuelLabel}.`;
+      if (count === 0) {
+        return openOnly
+          ? `Sin resultados abiertos ahora para «${query}».`
+          : `Sin resultados para «${query}».`;
+      }
+      return `Búsqueda «${query}»: ${count} ${stationNoun}${openQualifier}${openOnly ? ',' : ''} ordenadas por ${orderLabel}.`;
     }
 
-    return count === 0
-      ? 'No hay gasolineras disponibles en esta comunidad.'
-      : `${count} ${stationNoun} disponibles, ordenadas por ${selectedFuelLabel}.`;
+    if (count === 0) {
+      return openOnly
+        ? 'No hay estaciones abiertas ahora en esta comunidad.'
+        : 'No hay gasolineras disponibles en esta comunidad.';
+    }
+
+    const subject = openOnly
+      ? `${count} ${stationNoun}${openQualifier},`
+      : `${count} ${stationNoun} disponibles,`;
+    return `${subject} ordenadas por ${orderLabel}.`;
   }, [
     hydrated,
     regionCode,
     loading,
     error,
-    filteredStations.length,
+    displayViews.length,
     useLocation,
     hasCoordinates,
     hasSearch,
     searchTerm,
     selectedFuelLabel,
+    openOnly,
+    effectiveSort,
   ]);
 
   return (
@@ -628,7 +732,7 @@ export default function Home(): JSX.Element {
         aria-busy={loading}
       >
         <nav
-          className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1200] flex flex-col gap-2 border-t border-line bg-surface/95 p-3 shadow-[0_-4px_16px_rgb(16_24_21/0.06)] backdrop-blur-md lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:right-auto lg:top-4 lg:z-[1001] lg:w-auto lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-center lg:gap-2 lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-2 lg:shadow-float"
+          className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1200] flex flex-col gap-2 border-t border-line bg-surface/95 p-3 shadow-[0_-4px_16px_rgb(16_24_21/0.06)] backdrop-blur-md lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:right-auto lg:top-4 lg:z-[1001] lg:w-auto lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-center xl:flex-nowrap lg:gap-2 lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-2 lg:shadow-float"
           aria-label="Filtros de búsqueda"
           ref={headerRef}
         >
@@ -661,6 +765,31 @@ export default function Home(): JSX.Element {
               onChange={handleFuelChange}
             />
           </div>
+          <div className="flex min-w-0 items-center gap-2 lg:contents">
+            <label className="flex h-10 min-w-0 flex-1 cursor-pointer select-none items-center gap-2 rounded-control bg-surface-muted px-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-within:ring-2 focus-within:ring-accent/20 lg:flex-none lg:text-sm">
+              <input
+                id="open-only-filter"
+                type="checkbox"
+                className="h-4 w-4 shrink-0 cursor-pointer accent-accent"
+                checked={openOnly}
+                onChange={(event) => setOpenOnly(event.target.checked)}
+              />
+              <span className="truncate">Abiertas ahora</span>
+            </label>
+            <select
+              id="sort-select"
+              className="select-chevron h-10 min-w-0 flex-1 appearance-none truncate rounded-control border border-transparent bg-surface-muted pe-8 ps-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 lg:h-10 lg:w-[142px] lg:flex-none lg:text-sm"
+              aria-label="Ordenar por"
+              value={effectiveSort}
+              onChange={(event) => handleSortChange(event.target.value)}
+            >
+              <option value="precio">Precio</option>
+              <option value="distancia" disabled={!hasActiveLocation}>
+                Distancia
+              </option>
+              <option value="apertura">Abiertas primero</option>
+            </select>
+          </div>
         </nav>
 
         <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -688,7 +817,7 @@ export default function Home(): JSX.Element {
               onRetry={() => setMapBoundaryKey((key) => key + 1)}
             >
               <GasStationsMap
-                stations={stationViews}
+                stations={displayViews}
                 centerLat={center.lat}
                 centerLon={center.lon}
                 showDistance={showDistance}
@@ -699,6 +828,7 @@ export default function Home(): JSX.Element {
                 focusedStation={focusedStation}
                 focusNonce={focusNonce}
                 onToggleFavorite={handleToggleFavorite}
+                onShareStation={handleShareStation}
                 favoriteIds={favoriteIds}
                 openById={openById}
               />
@@ -739,7 +869,7 @@ export default function Home(): JSX.Element {
           </div>
         )}
         <StationList
-          stations={stationViews}
+          stations={displayViews}
           searchTerm={searchTerm}
           useLocation={useLocation}
           selectedFuelLabel={selectedFuelLabel}
@@ -750,6 +880,8 @@ export default function Home(): JSX.Element {
           resetKey={regionCode}
           favoriteIds={favoriteIds}
           openById={openById}
+          sort={effectiveSort}
+          hasLocation={hasActiveLocation}
         />
         {showEmptyState && (
           <div
@@ -759,11 +891,11 @@ export default function Home(): JSX.Element {
             <p className="text-sm font-medium leading-6 text-ink-soft">
               {emptyMessage}
             </p>
-            {emptyActionLabel && (
+            {emptyActionLabel && emptyAction && (
               <button
                 type="button"
                 className="rounded-control bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
-                onClick={clearSearch}
+                onClick={emptyAction}
               >
                 {emptyActionLabel}
               </button>

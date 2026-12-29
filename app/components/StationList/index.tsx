@@ -11,6 +11,8 @@ import type { Station } from '../../types/station';
 import type { LegacyStationView, StationView } from '../../utils/stationView';
 import { splitSchedule } from '../../utils/formatSchedule';
 import { formatDelta, formatPrice } from '../../utils/priceFormat';
+import { sortStationViews } from '../../utils/stationSort';
+import type { StationSort } from '../../utils/shareState';
 
 interface StationListProps {
   stations: StationView[];
@@ -24,6 +26,8 @@ interface StationListProps {
   resetKey?: string;
   favoriteIds?: ReadonlySet<string>;
   openById?: ReadonlyMap<string, boolean | null>;
+  sort?: StationSort;
+  hasLocation?: boolean;
 }
 
 const INITIAL_VISIBLE = 50;
@@ -185,6 +189,8 @@ export const StationList = memo(function StationList({
   resetKey,
   favoriteIds,
   openById,
+  sort = 'precio',
+  hasLocation,
 }: StationListProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canScroll, setCanScroll] = useState(false);
@@ -201,30 +207,58 @@ export const StationList = memo(function StationList({
 
   useEffect(() => {
     setVisibleLimit(INITIAL_VISIBLE);
-  }, [searchTerm, useLocation, resetKey]);
+  }, [searchTerm, useLocation, resetKey, sort]);
+
+  const effectiveFavoriteIds = useMemo<ReadonlySet<string>>(() => {
+    if (favoriteIds) return favoriteIds;
+    const ids = new Set<string>();
+    for (const view of stations) {
+      if ((view as LegacyStationView).isFavorite) {
+        ids.add(view.station.IDEESS);
+      }
+    }
+    return ids;
+  }, [favoriteIds, stations]);
+
+  const effectiveOpenById = useMemo<
+    ReadonlyMap<string, boolean | null>
+  >(() => {
+    if (openById) return openById;
+    const statuses = new Map<string, boolean | null>();
+    for (const view of stations) {
+      statuses.set(
+        view.station.IDEESS,
+        (view as LegacyStationView).isOpen ?? null,
+      );
+    }
+    return statuses;
+  }, [openById, stations]);
 
   const isFavoriteView = useCallback(
-    (view: StationView) =>
-      favoriteIds
-        ? favoriteIds.has(view.station.IDEESS)
-        : Boolean((view as LegacyStationView).isFavorite),
-    [favoriteIds],
+    (view: StationView) => effectiveFavoriteIds.has(view.station.IDEESS),
+    [effectiveFavoriteIds],
   );
 
-  const sortedStations = useMemo(() => {
-    return [...stations].sort((a, b) => {
-      const favoriteA = isFavoriteView(a);
-      const favoriteB = isFavoriteView(b);
-      if (favoriteA !== favoriteB) return favoriteA ? -1 : 1;
+  const distanceSortAvailable = hasLocation ?? useLocation;
+  const effectiveSort: StationSort =
+    sort === 'distancia' && !distanceSortAvailable ? 'precio' : sort;
 
-      const nanA = !Number.isFinite(a.priceValue);
-      const nanB = !Number.isFinite(b.priceValue);
-      if (nanA && nanB) return 0;
-      if (nanA) return 1;
-      if (nanB) return -1;
-      return a.priceValue - b.priceValue;
-    });
-  }, [stations, isFavoriteView]);
+  const sortedStations = useMemo(
+    () =>
+      sortStationViews(stations, {
+        sort: effectiveSort,
+        favoriteIds: effectiveFavoriteIds,
+        openById: effectiveOpenById,
+        hasLocation: distanceSortAvailable,
+      }),
+    [
+      stations,
+      effectiveSort,
+      effectiveFavoriteIds,
+      effectiveOpenById,
+      distanceSortAvailable,
+    ],
+  );
 
   const searchActive = searchTerm.trim() !== '' || useLocation;
 
@@ -316,7 +350,12 @@ export const StationList = memo(function StationList({
                   <path d="M4 7h16M4 12h10M4 17h6" />
                 </svg>
                 <span className="truncate">
-                  Ordenadas por {selectedFuelLabel}
+                  Ordenadas por{' '}
+                  {effectiveSort === 'precio'
+                    ? selectedFuelLabel
+                    : effectiveSort === 'distancia'
+                      ? 'Distancia'
+                      : 'Abiertas primero'}
                 </span>
               </span>
               {averageLabel && (

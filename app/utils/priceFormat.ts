@@ -31,3 +31,29 @@ export function formatDelta(delta: number): PriceDelta | null {
     tone: rounded < 0 ? 'below' : 'above',
   };
 }
+
+export interface TankDifference {
+  text: string;
+  tone: PriceDeltaTone;
+}
+
+export function formatTankDifference(
+  delta: number,
+  liters: number = 50,
+): TankDifference | null {
+  if (!Number.isFinite(delta) || !Number.isFinite(liters) || liters <= 0) {
+    return null;
+  }
+
+  const roundedDelta = Math.round(delta * 100) / 100;
+  if (!Number.isFinite(roundedDelta) || roundedDelta === 0) return null;
+
+  const amount = formatPrice(Math.abs(delta) * liters);
+  if (!amount) return null;
+
+  const litersLabel = String(liters).replace('.', ',');
+  return {
+    text: `≈ ${amount} € ${roundedDelta < 0 ? 'menos' : 'más'} en ${litersLabel} L`,
+    tone: roundedDelta < 0 ? 'below' : 'above',
+  };
+}
