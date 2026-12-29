@@ -153,6 +153,21 @@ const StationMarker = memo(function StationMarker({
 }: StationMarkerProps) {
   const position = useMemo<[number, number]>(() => [lat, lon], [lat, lon]);
   const label = `${station.Rótulo} - ${station.Municipio}`;
+  const [popupOpen, setPopupOpen] = useState(false);
+  const popupRef = useRef<L.Popup | null>(null);
+
+  const eventHandlers = useMemo(
+    () => ({
+      popupopen: () => setPopupOpen(true),
+      popupclose: () => setPopupOpen(false),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!popupOpen) return;
+    popupRef.current?.update();
+  }, [popupOpen]);
 
   const setMarkerRef = useCallback(
     (marker: L.Marker | null) => {
@@ -169,18 +184,21 @@ const StationMarker = memo(function StationMarker({
       title={label}
       alt={label}
       zIndexOffset={isFocused ? 1000 : 0}
+      eventHandlers={eventHandlers}
     >
-      <Popup autoPanPaddingTopLeft={popupPadding}>
-        <StationCard
-          station={station}
-          showDistance={showDistance}
-          isFavorite={isFavorite}
-          isOpen={isOpen}
-          highlightFuelKey={highlightFuelKey}
-          averagePrice={averagePrice}
-          onToggleFavorite={onToggleFavorite}
-          onShare={onShare}
-        />
+      <Popup ref={popupRef} autoPanPaddingTopLeft={popupPadding}>
+        {popupOpen ? (
+          <StationCard
+            station={station}
+            showDistance={showDistance}
+            isFavorite={isFavorite}
+            isOpen={isOpen}
+            highlightFuelKey={highlightFuelKey}
+            averagePrice={averagePrice}
+            onToggleFavorite={onToggleFavorite}
+            onShare={onShare}
+          />
+        ) : null}
       </Popup>
     </Marker>
   );
@@ -310,33 +328,48 @@ function MapController({
     let cancelled = false;
     let popupOpened = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let retryId: ReturnType<typeof setTimeout> | null = null;
+    let retries = 0;
 
-    const openPopup = () => {
-      if (cancelled || popupOpened) return;
-      const marker = markerRefs.current?.get(key);
-      if (marker) {
-        popupOpened = true;
-        marker.openPopup();
+    function clearTimers() {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
       }
-    };
+      if (retryId !== null) {
+        clearTimeout(retryId);
+        retryId = null;
+      }
+    }
 
-    const handleMoveEnd = () => {
-      openPopup();
-    };
-
-    map.flyTo([lat, lon], 16, { duration: 0.5 });
-    map.on('moveend', handleMoveEnd);
-    timeoutId = setTimeout(() => {
-      openPopup();
+    function openPopup() {
+      if (cancelled || popupOpened || map.getZoom() < 16) return;
+      const marker = markerRefs.current?.get(key);
+      if (!marker) return;
+      popupOpened = true;
+      clearTimers();
       map.off('moveend', handleMoveEnd);
-      timeoutId = null;
-    }, 700);
+      marker.openPopup();
+    }
+
+    function handleMoveEnd() {
+      openPopup();
+    }
+
+    function retryOpenPopup() {
+      openPopup();
+      if (cancelled || popupOpened || retries >= 15) return;
+      retries += 1;
+      retryId = setTimeout(retryOpenPopup, 100);
+    }
+
+    map.on('moveend', handleMoveEnd);
+    map.flyTo([lat, lon], 16, { duration: 0.5 });
+    timeoutId = setTimeout(retryOpenPopup, 700);
 
     return () => {
       cancelled = true;
-      if (timeoutId !== null) {
-        clearTimeout(timeoutId);
-      }
+      clearTimers();
       map.off('moveend', handleMoveEnd);
     };
   }, [focusedStation, focusedLat, focusedLon, focusNonce, map, markerRefs]);
