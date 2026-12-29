@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto. No implementado. Detalle de requisitos en `spec.md`. Depende de `004-tailwind-redesign`; interactúa con la feature 005 en preferencias/estado, pero no la requiere para funcionar.
+Implementado en la rama `feat/004-tailwind-redesign`. Detalle de requisitos en `spec.md`. Depende de `004-tailwind-redesign`; interactúa con la feature 005 en preferencias/estado, pero no la requiere para funcionar.
 
 ## Dependencia
 

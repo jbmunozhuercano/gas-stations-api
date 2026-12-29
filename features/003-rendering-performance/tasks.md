@@ -77,5 +77,5 @@
 - [x] Tests del hook y simulación de teclado 320 px: viewport 844 → 524, input visible en 432–471, `scrollY = 0`; blur restaura 844.
 
 ## Follow-ups
-- [ ] AC-2 estricta: evitar reconstruir todas las `StationView` (y reparsear coordenadas/precio) cuando solo cambian favoritos, combustible o el reloj; añadir test con espías sobre `parseCoordinate`/`parsePrice`.
+- [x] AC-2 estricta: evitar reconstruir todas las `StationView` (y reparsear coordenadas/precio) cuando solo cambian favoritos, combustible o el reloj; añadir test con espías sobre `parseCoordinate`/`parsePrice`. Resuelto por `007-persistent-cache-render` (`buildStationBases`/`getFuelViews`/`buildOpenStatusMap`).
 - [ ] Validar foco de estación lejana/popup y teclado en iPhone físico; revisar el solapamiento preexistente de controles de zoom Leaflet con `.listHeader` en escritorio.

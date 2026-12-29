@@ -4,14 +4,14 @@
 
 Stable production SPA with:
 
-- Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute in-memory cache per community
+- Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute cache per community persisted in `sessionStorage` (up to 3 regions, LRU and quota-safe)
 - Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states, inline clear button and quick community chips
 - Shareable view state via URL (`ccaa`, `q`, `fuel`) with `replaceState`, plus versioned `localStorage` preferences for last community and fuel
 - GPS geolocation, 3 km nearby-station filtering and distance sorting
 - Opening hours detection in `Europe/Madrid`, including schedules crossing midnight
 - Favorite stations persisted in `localStorage`, shown in the list and map popup, sorted first
 - Desktop favorites-only panel when no search/location filter is active
-- Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection), local marker assets, OpenStreetMap attribution, accessible marker titles
+- Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection) with shared idempotent loader and intent-based preload, local marker assets, OpenStreetMap attribution, accessible marker titles
 - Viewport-based marker rendering, `fitBounds` framing, focused-marker halo and focus/popup handling
 - Accessible map color legend (collapsible on mobile), circular clusters with `99+` label, and protagonist fuel price with average delta in popup
 - Skeleton placeholders for the station list while loading, with no duplicate live-region announcements
@@ -19,7 +19,8 @@ Stable production SPA with:
 - Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
-- Vitest + React Testing Library suite (189 tests) with coverage tooling
+- Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
+- Vitest + React Testing Library suite (214 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -29,6 +30,7 @@ Delivered SDD features:
 - `004-tailwind-redesign` — implemented on `feat/004-tailwind-redesign`
 - `005-search-url-preferences` — implemented on `feat/004-tailwind-redesign`
 - `006-visual-polish-map-list` — implemented on `feat/004-tailwind-redesign`
+- `007-persistent-cache-render` — implemented on `feat/004-tailwind-redesign`
 
 ## Phase 1: Quality & Reliability
 
@@ -49,7 +51,7 @@ Delivered SDD features:
 ## Phase 3: Offline & Performance
 
 - [ ] Service worker for offline map tiles
-- [ ] Persist API responses in localStorage (current cache is in-memory, 10 min)
+- [x] Persist API responses in sessionStorage (3 communities, 10-min TTL, LRU and quota-safe)
 - [x] Incremental station list rendering with 50-item limit / «Ver más»
 - [x] Optimize bundle size and lazy-load Leaflet map (dynamic import, local assets)
 - [x] Render only viewport markers (including lazy focus handling)
@@ -73,7 +75,7 @@ Delivered SDD features:
 
 ## Follow-ups (from 003)
 
-- [ ] Avoid rebuilding all `StationView` values when only favorites, fuel or the clock change (strict AC-2)
+- [x] Avoid rebuilding all `StationView` values when only favorites, fuel or the clock change (strict AC-2; resolved by `007-persistent-cache-render`)
 - [ ] Verify far-station focus/popup and physical-device keyboard behavior
 - [ ] Resolve pre-existing overlap of Leaflet zoom controls with `.listHeader` on desktop
 
