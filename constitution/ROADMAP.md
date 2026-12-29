@@ -13,6 +13,7 @@ Stable production SPA with:
 - Desktop favorites-only panel when no search/location filter is active
 - Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection) with shared idempotent loader and intent-based preload, local marker assets, OpenStreetMap attribution, accessible marker titles
 - Viewport-based marker rendering, `fitBounds` framing, focused-marker halo and focus/popup handling
+- On-demand popup card rendering: only the open Leaflet popup mounts `StationCard`, refreshing geometry after the deferred mount and retrying focused-marker opening until the marker is available at focus zoom
 - Accessible map color legend (collapsible on mobile), circular clusters with `99+` label, and protagonist fuel price with average delta and estimated 50 L tank savings in popup
 - Map error boundary with retry fallback that keeps the station list usable
 - Share station from the map popup via Web Share API with clipboard fallback and accessible confirmation
@@ -24,7 +25,7 @@ Stable production SPA with:
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (262 tests) with coverage tooling
+- Vitest + React Testing Library suite (267 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -36,10 +37,10 @@ Delivered SDD features:
 - `006-visual-polish-map-list` — implemented on `feat/004-tailwind-redesign`
 - `007-persistent-cache-render` — implemented on `feat/004-tailwind-redesign`
 - `008-share-open-savings` — implemented on `feat/004-tailwind-redesign`
+- `009-lazy-map-popups` — implemented on `feat/004-tailwind-redesign`
 
 Planned SDD features (specs ready, not implemented):
 
-- `009-lazy-map-popups` — mount popup cards only while the Leaflet popup is open
 - `010-map-list-clarity` — active list ticket, cheapest-station badge and non-color marker cues
 
 ## Phase 1: Quality & Reliability
@@ -66,6 +67,7 @@ Planned SDD features (specs ready, not implemented):
 - [x] Incremental station list rendering with 50-item limit / «Ver más»
 - [x] Optimize bundle size and lazy-load Leaflet map (dynamic import, local assets)
 - [x] Render only viewport markers (including lazy focus handling)
+- [x] Mount popup card content on demand while the Leaflet popup is open
 
 ## Phase 4: Accessibility & i18n
 
@@ -84,6 +86,10 @@ Planned SDD features (specs ready, not implemented):
 - [x] Share station via URL (direct link to a specific station)
 - [x] Share focused station from the map popup with native share/clipboard fallback
 - [x] PWA manifest for installability
+
+## Follow-ups (from 009)
+
+- [ ] Revisar el recorte vertical del popup en móvil cuando la tarjeta supera la altura del mapa (preexistente, detectado en la verificación de 009)
 
 ## Follow-ups (from 003)
 

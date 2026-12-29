@@ -133,6 +133,7 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 - Popup renders `StationCard`: station name as heading, optional closed badge, a 32px `Compartir` button with the station name in its accessible label, favourite button and `Google Maps` action. Share feedback appears in a `role="status"` / `aria-live="polite"` line (`Enlace compartido`, `Enlace copiado` or an accessible error) without moving focus or shifting layout.
 - Protagonist block: selected fuel label over a large mono price (`1.5rem`, tabular figures) or `N/D`, with an optional delta versus the average using `−` green / `+` red and a tooltip showing the average value. When valid, a secondary line translates that delta into an estimated 50 L tank difference (`≈ X,XX € menos/más en 50 L`) in the same semantic color with explicit wording. The protagonist fuel is omitted from the detail grid to avoid duplication.
 - Detail grid: municipality, postal code, opening hours, remaining fuels and optional distance, with hairline row dividers and right-aligned tabular values.
+- Popup content is mounted only while its Leaflet popup is open; opening refreshes Leaflet geometry after the deferred card mounts, keeping the responsive `autoPanPaddingTopLeft` behavior and avoiding an empty popup.
 - Responsive `autoPanPaddingTopLeft` keeps popups below the desktop filter bar and clear of mobile edges.
 
 ### Loading, Empty & Error States

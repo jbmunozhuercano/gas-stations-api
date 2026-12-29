@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto — pendiente de implementar. Depende de `003-rendering-performance` (viewport y clustering), `006-visual-polish-map-list` (precio protagonista en `StationCard`) y `007-persistent-cache-render` (vistas estables). Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado en `feat/004-tailwind-redesign`. Depende de `003-rendering-performance` (viewport y clustering), `006-visual-polish-map-list` (precio protagonista en `StationCard`) y `007-persistent-cache-render` (vistas estables). Versión objetivo: siguiente minor posterior a `3.0.0`.
 
 ## Goal
 
@@ -82,4 +82,12 @@ Reducir el coste de montar el mapa cuando hay muchos marcadores visibles: hoy ca
 
 ## Verificación
 
-- Pendiente de implementación. Se completará con tests de montaje/desmontaje de popups, medición en `agent-browser`/React Profiler y resultados de test, lint y build.
+- Implementación en `feat/004-tailwind-redesign`: `StationMarker` mantiene el `<Popup>` enlazado al marcador, escucha `popupopen`/`popupclose` con `eventHandlers` estables y monta `StationCard` solo mientras el popup está abierto; al abrir ejecuta `popup.update()` para recalcular la geometría. `MapController` reintenta la apertura de la estación enfocada hasta que su marcador está registrado en el zoom de foco (16), evitando perderla si todavía forma parte de un cluster tras `flyTo`.
+- Tests: `npm test -- --run` → 34 archivos / 267 tests OK. Nuevo `app/components/GasStationsMap/__tests__/GasStationsMapPopupLifecycle.test.tsx` (5 tests): sin popup no hay `StationCard`; abrir monta una única tarjeta, `popup.update()` actualiza geometría, cerrar desmonta y abrir otro deja solo la nueva; reabrir monta con props actualizados (`favoriteIds`); foco programático abre el popup, incluido el caso de un marcador que se registra tarde.
+- Estática: `npm run lint` → 0 errores (1 warning preexistente en `coverage/block-navigation.js`); `npm run build` → compilación, TypeScript y generación estática correctas.
+- Medición en navegador con `agent-browser` (`1440×1000`, `/?ccaa=01`, baseline `849fafa` en `:3011` frente a la implementación en `:3012`):
+  - `react-leaflet` `5.0.0` ya evitaba montar `StationCard` antes de la primera apertura porque el portal solo existe cuando Leaflet crea `_contentNode`: estado inicial medido `0` encabezados DOM y `0` fibras `StationCard` en baseline y después (no `1` por marcador como asumía el contexto). El cambio garantiza el desmontaje al cerrar: tras abrir y cerrar un popup el baseline conservaba `1` fibra `StationCard` montada sin DOM visible; la implementación la reduce a `0` fibras y `0` nodos.
+  - Perfil React inicial (`/?ccaa=01`, 131 iconos de marcador visibles incluyendo clusters, 163 clusters): baseline `GasStationsMap` 25,3 ms totales / 11,5 ms propios y `StationMarker` 2,0 ms para 9 marcadores; implementación 26,9 ms / 12,8 ms y 2,1 ms. Sin reducción medible en el montaje inicial por el portal de react-leaflet; sobrecoste despreciable (~1,6 ms).
+  - Vista densa al zoom `15` enfocando Sevilla (`station=7158` + zoom-out, 49 marcadores visibles y 0 clusters): perfil de interacción `GasStationsMap` 50,5 ms → 54,0 ms y `StationMarker` 11,1 ms → 12,2 ms.
+- Escritorio: `?ccaa=01&station=5798` abre 1 tarjeta `REPSOL` con compartir/favorita, enlaces y ahorro; `q=Sevilla` + clic en el primer resultado de la lista abre 1 tarjeta `PERTROPRIX`; cerrar deja `0` tarjetas/botones/enlaces dentro del popup; pulsar un marcador visible y cerrar/reabrir mantiene como máximo una tarjeta; el popup queda dentro del mapa (`top 202`, `bottom 750` en mapa `101..801`) y sin overflow horizontal.
+- Móvil `390×844`: el foco por URL `?ccaa=01&station=5798` abre 1 tarjeta `REPSOL` tras el reintento de foco; clic en marcador abre/cierra correctamente y no hay overflow horizontal (`scrollWidth 375`, `innerWidth 390`). Nota preexistente: la tarjeta mide 548 px y el contenedor del mapa 456 px, por lo que el popup se recorta verticalmente en el mapa (`bottom 630` frente a `map bottom 521`); el baseline muestra el mismo recorte, no lo introduce el montaje diferido y queda fuera de alcance al no cambiar el diseño visual del popup. Consola sin errores.
