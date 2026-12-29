@@ -82,10 +82,12 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 - Desktop (`lg`): floating top-center inside the map row, rounded panel, surface/95 blur, border and `shadow-float`.
 - Controls use `rounded-control`, hairline borders and compact mono/sans labels. Clear controls provide visible text; selects use the `select-chevron` utility.
 - Controls remain disabled until a community is selected. The fixed bar height is exposed as `--nav-h` so list and controls avoid it.
+- The bar also includes the `Abiertas ahora` native checkbox and the `Ordenar por` select (`Precio`, `Distancia`, `Abiertas primero`). `Distancia` is disabled without an active location; the bar wraps on tablet widths and stays on one row from `xl`.
 
 ### Shared State, Preferences & Quick Communities
 
-- Shareable URL state uses `ccaa`, `q` and `fuel` with `replaceState`; never serializes coordinates.
+- Shareable URL state uses `ccaa`, `q`, `fuel`, `station`, `open` and `sort` with `replaceState`; never serializes coordinates. `open=1` is written only while the open-only filter is active, and `sort` is omitted for the default `precio` order. Without active coordinates, `sort=distancia` falls back to `precio`.
+- Sharing a station from the map popup builds an absolute canonical URL with the current view state, preserving unrelated query parameters and the hash.
 - URL values take precedence over versioned `localStorage` preferences (`gasStationsPreferences`) for community and fuel.
 - Quick community chips resolve against the real region catalog and disappear once a community is active or while loading.
 
@@ -95,7 +97,8 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 - Desktop: absolutely positioned overlay on the map's right edge (`lg:right-4`, `lg:top-[calc(var(--nav-h)+1.5rem)]`), `348px` wide, surface/95 blur, panel radius, border and `shadow-pop`; internal scroll with hidden scrollbar.
 - List header: station count, selected fuel ordering label and average price; when location filtering is active, shows a compact accent-soft badge `A 3 km de tu ubicación` without repeating count/media in a second live region.
 - Ticket: white card, hairline border, `rounded-card`, hover border/surface change; favourite heart button on the left; station name and schedule; right-aligned mono price and delta (`−` green / `+` red) or muted `N/D`.
-- Search/location results are sorted by favourites first, then price; initial list limit is 50 with a full-width `Ver más` button.
+- Search/location results are sorted by favourites first, then by the selected mode: price ascending, distance ascending (only with active coordinates), or open/unknown/closed status with price as tiebreaker. Ties resolve deterministically by `IDEESS`. Initial list limit is 50 with a full-width `Ver más` button.
+- The list header reflects the effective order (`Gasolina 95 E5`, `Distancia` or `Abiertas primero`). With the `Abiertas ahora` filter active, closed and unknown stations are removed from the list and map; an open-only empty state offers `Quitar filtro` without clearing community or search.
 - When no search or location filter is active, the desktop panel shows favourites only (or stays hidden when empty).
 
 ### Loading Skeletons
@@ -127,8 +130,8 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 ### Map Popup & Protagonist Price
 
 - Popup: white rounded card, hairline border, `shadow-pop`, 290px wrapper / 256px content; close button is a 24px circular surface button overlapping the top-right corner.
-- Popup renders `StationCard`: station name as heading, optional closed badge, favourite button and `Google Maps` action.
-- Protagonist block: selected fuel label over a large mono price (`1.5rem`, tabular figures) or `N/D`, with an optional delta versus the average using `−` green / `+` red and a tooltip showing the average value. The protagonist fuel is omitted from the detail grid to avoid duplication.
+- Popup renders `StationCard`: station name as heading, optional closed badge, a 32px `Compartir` button with the station name in its accessible label, favourite button and `Google Maps` action. Share feedback appears in a `role="status"` / `aria-live="polite"` line (`Enlace compartido`, `Enlace copiado` or an accessible error) without moving focus or shifting layout.
+- Protagonist block: selected fuel label over a large mono price (`1.5rem`, tabular figures) or `N/D`, with an optional delta versus the average using `−` green / `+` red and a tooltip showing the average value. When valid, a secondary line translates that delta into an estimated 50 L tank difference (`≈ X,XX € menos/más en 50 L`) in the same semantic color with explicit wording. The protagonist fuel is omitted from the detail grid to avoid duplication.
 - Detail grid: municipality, postal code, opening hours, remaining fuels and optional distance, with hairline row dividers and right-aligned tabular values.
 - Responsive `autoPanPaddingTopLeft` keeps popups below the desktop filter bar and clear of mobile edges.
 
@@ -165,7 +168,7 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 
 - Focus: global `:focus-visible` outline is 2px solid accent with 2px offset; overlay controls use `focus-visible:outline-offset-2`.
 - Contrast: ink/ink-soft on surface and accent on soft fills meet readable contrast; signal colors pair with text labels/deltas.
-- Semantics: native buttons/selects/inputs with Spanish labels, `aria-busy`, `role="status"`, `role="alert"`, `aria-expanded`/`aria-controls` for the legend, accessible marker titles and popup heading.
+- Semantics: native buttons/selects/inputs with Spanish labels, `aria-busy`, `role="status"`, `role="alert"`, `aria-expanded`/`aria-controls` for the legend, accessible marker titles and popup heading. The open-only filter is a native checkbox with a visible label, and filter/sort/share feedback is announced without duplicating the loading status.
 - Reduced motion: respected globally and on the marker halo.
 - Touch targets: primary controls and list ticket actions provide at least ~32–40px targets with spacing.
 

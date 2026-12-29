@@ -6,16 +6,17 @@ Stable production SPA with:
 
 - Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute cache per community persisted in `sessionStorage` (up to 3 regions, LRU and quota-safe)
 - Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states, inline clear button and quick community chips
-- Shareable view state via URL (`ccaa`, `q`, `fuel`, `station`) with `replaceState`, direct station links, and versioned `localStorage` preferences for last community and fuel
-- GPS geolocation, 3 km nearby-station filtering and distance sorting
-- Opening hours detection in `Europe/Madrid`, including schedules crossing midnight
+- Shareable view state via URL (`ccaa`, `q`, `fuel`, `station`, `open`, `sort`) with `replaceState`, direct station links, and versioned `localStorage` preferences for last community and fuel
+- GPS geolocation, 3 km nearby-station filtering and distance sorting, plus configurable price/distance/open-first ordering when location is active
+- Opening hours detection in `Europe/Madrid`, including schedules crossing midnight, with open-now filtering and an open-only empty state
 - Favorite stations persisted in `localStorage`, shown in the list and map popup, sorted first
 - Desktop favorites-only panel when no search/location filter is active
 - Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection) with shared idempotent loader and intent-based preload, local marker assets, OpenStreetMap attribution, accessible marker titles
 - Viewport-based marker rendering, `fitBounds` framing, focused-marker halo and focus/popup handling
-- Accessible map color legend (collapsible on mobile), circular clusters with `99+` label, and protagonist fuel price with average delta in popup
+- Accessible map color legend (collapsible on mobile), circular clusters with `99+` label, and protagonist fuel price with average delta and estimated 50 L tank savings in popup
 - Map error boundary with retry fallback that keeps the station list usable
-- Polite screen-reader announcements for filter, search, location and fuel changes
+- Share station from the map popup via Web Share API with clipboard fallback and accessible confirmation
+- Polite screen-reader announcements for filter, search, location, fuel, open-filter and order changes
 - Installable PWA manifest with generated application icons
 - Skeleton placeholders for the station list while loading, with no duplicate live-region announcements
 - 50-station initial list limit with accessible «Ver más», CSS animations only (`prefers-reduced-motion` respected)
@@ -23,7 +24,7 @@ Stable production SPA with:
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (219 tests) with coverage tooling
+- Vitest + React Testing Library suite (262 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -34,6 +35,12 @@ Delivered SDD features:
 - `005-search-url-preferences` — implemented on `feat/004-tailwind-redesign`
 - `006-visual-polish-map-list` — implemented on `feat/004-tailwind-redesign`
 - `007-persistent-cache-render` — implemented on `feat/004-tailwind-redesign`
+- `008-share-open-savings` — implemented on `feat/004-tailwind-redesign`
+
+Planned SDD features (specs ready, not implemented):
+
+- `009-lazy-map-popups` — mount popup cards only while the Leaflet popup is open
+- `010-map-list-clarity` — active list ticket, cheapest-station badge and non-color marker cues
 
 ## Phase 1: Quality & Reliability
 
@@ -48,6 +55,7 @@ Delivered SDD features:
 
 - [ ] Filter by fuel type price range
 - [x] Filter nearby stations within 3 km from GPS location and sort by distance
+- [x] Filter open-now stations and choose price/distance/open-first ordering
 - [x] Save preferred fuel type in localStorage
 - [x] Remember last selected region
 
@@ -74,6 +82,7 @@ Delivered SDD features:
 - [x] Favorite stations persisted in localStorage
 - [x] Share view via URL (community, query and fuel)
 - [x] Share station via URL (direct link to a specific station)
+- [x] Share focused station from the map popup with native share/clipboard fallback
 - [x] PWA manifest for installability
 
 ## Follow-ups (from 003)

@@ -301,7 +301,7 @@ describe('GET /api/region', () => {
 
 ## Current Suite Status
 
-The project uses Vitest + React Testing Library with tests colocated in `__tests__/` directories. Run with `npm test -- --run` (currently 31 files and 219 tests). Relevant coverage for feature 007:
+The project uses Vitest + React Testing Library with tests colocated in `__tests__/` directories. Run with `npm test -- --run` (currently 33 files and 262 tests). Relevant coverage for feature 007:
 
 - `app/utils/__tests__/stationCache.test.ts` — persistence, expiry, corrupt data, LRU, quota and selective cleanup
 - `app/utils/__tests__/mapLoader.test.ts` — single cached import, idle/timeout preload, `saveData`, silent errors
@@ -309,7 +309,16 @@ The project uses Vitest + React Testing Library with tests colocated in `__tests
 - `app/__tests__/page.test.tsx` — session restore without fetch/spinner, preload triggers and incremental clock tick
 - `app/components/Select/__tests__/Select.test.tsx` — selection intent callback and disabled guard
 - `app/components/MapErrorBoundary/__tests__/MapErrorBoundary.test.tsx` — map fallback and retry
-- `app/utils/__tests__/shareState.test.ts` — shared `station` URL parameter
+- `app/utils/__tests__/shareState.test.ts` — shared `station`, `open` and `sort` URL parameters, validation and preservation of foreign parameters/hash
 - `app/__tests__/manifest.test.ts` — PWA manifest metadata and icons
+
+Feature 008 adds:
+
+- `app/utils/__tests__/shareUrl.test.ts` — Web Share API, cancellation, clipboard fallback, double failure and SSR/missing browser APIs
+- `app/utils/__tests__/stationSort.test.ts` — open-only filter, price/distance/opening orders, favourites first, deterministic ties and distance fallback
+- `app/utils/__tests__/priceFormat.test.ts` — estimated 50 L tank difference text, tone, rounding and invalid input
+- `app/components/StationCard/__tests__/StationCard.test.tsx` — share button states, silent cancellation, accessible feedback and tank savings line
+- `app/components/StationList/__tests__/StationList.test.tsx` — external sort modes, header labels and ordering before the 50-item limit
+- `app/__tests__/page.test.tsx` — URL hydration/sync for `open`/`sort`, open filter, empty state, sort controls, filtering announcements and absolute station share URL
 
 Run `npm run lint` (0 errors; pre-existing `coverage/block-navigation.js` warning) and `npm run build` before closing a feature.
