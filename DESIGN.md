@@ -78,11 +78,12 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 
 ### Filter Bar
 
-- Mobile: fixed at the bottom above `--keyboard-inset`, full width, surface/95 blur, top border and soft shadow; controls wrap in rows.
-- Desktop (`lg`): floating top-center inside the map row, rounded panel, surface/95 blur, border and `shadow-float`.
-- Controls use `rounded-control`, hairline borders and compact mono/sans labels. Clear controls provide visible text; selects use the `select-chevron` utility.
-- Controls remain disabled until a community is selected. The fixed bar height is exposed as `--nav-h` so list and controls avoid it.
-- The bar also includes the `Abiertas ahora` native checkbox and the `Ordenar por` select (`Precio`, `Distancia`, `Abiertas primero`). `Distancia` is disabled without an active location; the bar wraps on tablet widths and stays on one row from `xl`.
+- Mobile/tablet (`<lg`): fixed at the bottom above `--keyboard-inset`, full width, surface/95 blur, top border and soft shadow. Primary controls use balanced grid rows with `gap-3`: community + `Cerca de mí` in the first row; search, fuel and the `Filtros` toggle in the second (fuel expands when location is active and search is hidden).
+- Secondary filters (`Abiertas ahora`, `Ordenar por`, `Limpiar`) live in a collapsible panel above the bar on mobile/tablet. The `Filtros` toggle exposes `aria-expanded`/`aria-controls`, shows an active-option badge, and the panel is hidden by default. `Limpiar` only renders when there is a selection to clear.
+- Desktop (`lg`): full-width rounded panel over the top of the map row using four proportional columns (`1fr`, `0.85fr`, `1.1fr`, `0.95fr`) with `gap-3` so the search field stays balanced with the other controls; primary controls occupy the first row, secondary filters sit in the second, and `Limpiar` aligns under fuel. From `xl`, the bar becomes a single-row centered floating pill with `w-auto` and `flex-nowrap`.
+- Controls use `rounded-control`, hairline borders and compact mono/sans labels. Selects use the `select-chevron` utility; `Cerca de mí` is the primary teal action and `Limpiar` is a ghost button.
+- Controls remain disabled until a community is selected. The bar height is exposed as `--nav-h` so the station list and map overlays avoid it at every breakpoint.
+- The bar includes the `Abiertas ahora` native checkbox and the `Ordenar por` select (`Precio`, `Distancia`, `Abiertas primero`). `Distancia` is disabled without an active location.
 
 ### Shared State, Preferences & Quick Communities
 

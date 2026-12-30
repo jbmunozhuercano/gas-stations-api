@@ -1269,4 +1269,70 @@ describe('Home UX and reliability', () => {
     }
   });
 
+  it('collapses secondary filters behind a toggle and reports active options', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?ccaa=01&open=1&sort=apertura',
+    );
+    mockMinistryFetch();
+    render(<Home />);
+    await waitForStationsLoaded();
+
+    const panel = document.getElementById('filter-options-panel');
+    expect(panel).toHaveClass('hidden');
+
+    const toggle = screen.getByRole('button', {
+      name: 'Mostrar filtros, 2 activos',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', 'filter-options-panel');
+    expect(within(toggle).getByText('2')).toBeInTheDocument();
+
+    await userEvent.click(toggle);
+
+    expect(panel).not.toHaveClass('hidden');
+    expect(panel).toHaveClass('grid');
+    expect(
+      screen.getByRole('button', { name: 'Ocultar filtros, 2 activos' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Abiertas ahora' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Ocultar filtros, 1 activo' }),
+    ).toBeInTheDocument();
+    expect(within(toggle).getByText('1')).toBeInTheDocument();
+
+    await userEvent.click(toggle);
+
+    expect(panel).toHaveClass('hidden');
+    expect(
+      screen.getByRole('button', { name: 'Mostrar filtros, 1 activo' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('offers Limpiar only when there is a selection to clear', async () => {
+    mockMinistryFetch();
+    render(<Home />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Limpiar todas las selecciones' }),
+    ).not.toBeInTheDocument();
+
+    await selectAndalucia();
+    await waitForStationsLoaded();
+
+    const clearButton = screen.getByRole('button', {
+      name: 'Limpiar todas las selecciones',
+    });
+    expect(clearButton).toBeInTheDocument();
+
+    await userEvent.click(clearButton);
+
+    expect(
+      screen.queryByRole('button', { name: 'Limpiar todas las selecciones' }),
+    ).not.toBeInTheDocument();
+  });
+
 });

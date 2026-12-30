@@ -14,7 +14,7 @@ export function LocationButton({
   return (
     <button
       type="button"
-      className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-control bg-accent px-2.5 text-[0.82rem] font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 lg:h-10 lg:w-[132px] lg:flex-none lg:gap-2 lg:px-3.5 lg:text-sm"
+      className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-control bg-accent px-2.5 text-[0.82rem] font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 lg:h-10 lg:w-full lg:flex-none lg:gap-2 lg:px-3.5 lg:text-sm xl:w-[132px]"
       onClick={onClick}
       disabled={disabled || loading}
       aria-busy={loading}

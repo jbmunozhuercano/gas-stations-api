@@ -301,7 +301,7 @@ describe('GET /api/region', () => {
 
 ## Current Suite Status
 
-The project uses Vitest + React Testing Library with tests colocated in `__tests__/` directories. Run with `npm test -- --run` (currently 35 files and 285 tests). Relevant coverage for feature 007:
+The project uses Vitest + React Testing Library with tests colocated in `__tests__/` directories. Run with `npm test -- --run` (currently 36 files and 289 tests). Relevant coverage for feature 007:
 
 - `app/utils/__tests__/stationCache.test.ts` — persistence, expiry, corrupt data, LRU, quota and selective cleanup
 - `app/utils/__tests__/mapLoader.test.ts` — single cached import, idle/timeout preload, `saveData`, silent errors

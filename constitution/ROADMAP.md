@@ -23,10 +23,10 @@ Stable production SPA with:
 - Skeleton placeholders for the station list while loading, with no duplicate live-region announcements
 - 50-station initial list limit with accessible «Ver más», CSS animations only (`prefers-reduced-motion` respected)
 - Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
-- Mobile filter bar aware of the virtual keyboard via `visualViewport`
-- Responsive layout (mobile, tablet, desktop)
+- Mobile filter bar aware of the virtual keyboard via `visualViewport`, with secondary filters in a collapsible panel and the `Filtros` toggle on the bottom row
+- Responsive layout (mobile, tablet, desktop) with balanced desktop filter-grid columns and a single-row bar from `xl`
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (285 tests) with coverage tooling
+- Vitest + React Testing Library suite (289 tests) with coverage tooling
 
 Delivered SDD features:
 

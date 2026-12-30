@@ -6,6 +6,7 @@ import { InputField } from './components/InputField';
 import { GasTypeSelector } from './components/GasTypeSelector';
 import { LocationButton } from './components/LocationButton';
 import { ClearButton } from './components/ClearButton';
+import { FilterToggleButton } from './components/FilterToggleButton';
 import { MapLegend } from './components/MapLegend';
 import { MapErrorBoundary } from './components/MapErrorBoundary';
 import { QuickCommunities } from './components/QuickCommunities';
@@ -125,6 +126,7 @@ export default function Home(): JSX.Element {
   const [mapBoundaryKey, setMapBoundaryKey] = useState(0);
   const [openOnly, setOpenOnly] = useState(false);
   const [sort, setSort] = useState<StationSort>('precio');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   const mapRowRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -179,6 +181,17 @@ export default function Home(): JSX.Element {
   const hasActiveLocation = useLocation && hasCoordinates;
   const effectiveSort: StationSort =
     sort === 'distancia' && !hasActiveLocation ? 'precio' : sort;
+  const activeOptionCount =
+    (openOnly ? 1 : 0) + (effectiveSort !== 'precio' ? 1 : 0);
+  const canClear = Boolean(
+    regionCode ||
+      inputValue.trim() ||
+      searchTerm.trim() ||
+      useLocation ||
+      locationRequested ||
+      openOnly ||
+      effectiveSort !== 'precio',
+  );
 
   useEffect(() => {
     if (sort === 'distancia' && !hasActiveLocation) {
@@ -743,11 +756,11 @@ export default function Home(): JSX.Element {
         aria-busy={loading}
       >
         <nav
-          className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1200] flex flex-col gap-2 border-t border-line bg-surface/95 p-3 shadow-[0_-4px_16px_rgb(16_24_21/0.06)] backdrop-blur-md lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:right-auto lg:top-4 lg:z-[1001] lg:w-auto lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-center xl:flex-nowrap lg:gap-2 lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-2 lg:shadow-float"
+          className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1200] flex flex-col gap-3 border-t border-line bg-surface/95 p-3 shadow-[0_-4px_16px_rgb(16_24_21/0.06)] backdrop-blur-md lg:absolute lg:bottom-auto lg:left-4 lg:right-4 lg:top-4 lg:z-[1001] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.1fr)_minmax(0,0.95fr)] lg:items-center lg:gap-3 lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-3 lg:shadow-float xl:left-1/2 xl:right-auto xl:w-auto xl:max-w-[calc(100%-2rem)] xl:-translate-x-1/2 xl:flex xl:flex-row xl:flex-nowrap xl:gap-3 xl:p-2"
           aria-label="Filtros de búsqueda"
           ref={headerRef}
         >
-          <div className="flex items-center gap-2 lg:contents">
+          <div className="flex items-center gap-3 lg:contents">
             <Select
               regionCode={regionCode}
               setRegionCode={handleRegionChange}
@@ -758,9 +771,14 @@ export default function Home(): JSX.Element {
               loading={locationLoading}
               disabled={!regionCode}
             />
-            <ClearButton clearSelections={clearSelections} />
           </div>
-          <div className="flex items-center gap-2 lg:contents">
+          <div
+            className={`grid ${
+              useLocation
+                ? 'grid-cols-[minmax(0,1fr)_auto]'
+                : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'
+            } gap-3 lg:contents`}
+          >
             {!useLocation && (
               <InputField
                 type="text"
@@ -771,13 +789,25 @@ export default function Home(): JSX.Element {
                 disabled={!regionCode}
               />
             )}
-            <GasTypeSelector
-              priceKey={selectedFuel as string}
-              onChange={handleFuelChange}
+            <div className="min-w-0 lg:contents">
+              <GasTypeSelector
+                priceKey={selectedFuel as string}
+                onChange={handleFuelChange}
+              />
+            </div>
+            <FilterToggleButton
+              open={filtersOpen}
+              activeCount={activeOptionCount}
+              onClick={() => setFiltersOpen((open) => !open)}
             />
           </div>
-          <div className="flex min-w-0 items-center gap-2 lg:contents">
-            <label className="flex h-10 min-w-0 flex-1 cursor-pointer select-none items-center gap-2 rounded-control bg-surface-muted px-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-within:ring-2 focus-within:ring-accent/20 lg:flex-none lg:text-sm">
+          <div
+            id="filter-options-panel"
+            className={`${
+              filtersOpen ? 'grid' : 'hidden'
+            } absolute inset-x-3 bottom-[calc(100%+0.5rem)] grid-cols-2 gap-3 rounded-panel border border-line bg-surface/95 p-3 shadow-pop backdrop-blur-md lg:contents`}
+          >
+            <label className="flex h-10 min-w-0 cursor-pointer select-none items-center gap-2 rounded-control bg-surface-muted px-3 text-[0.82rem] font-medium text-ink transition-colors focus-within:ring-2 focus-within:ring-accent/20 lg:text-sm">
               <input
                 id="open-only-filter"
                 type="checkbox"
@@ -789,7 +819,7 @@ export default function Home(): JSX.Element {
             </label>
             <select
               id="sort-select"
-              className="select-chevron h-10 min-w-0 flex-1 appearance-none truncate rounded-control border border-transparent bg-surface-muted pe-8 ps-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 lg:h-10 lg:w-[142px] lg:flex-none lg:text-sm"
+              className="select-chevron h-10 min-w-0 w-full appearance-none truncate rounded-control border border-transparent bg-surface-muted pe-8 ps-3 text-[0.82rem] font-medium text-ink transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 lg:h-10 lg:w-full lg:text-sm xl:w-[142px]"
               aria-label="Ordenar por"
               value={effectiveSort}
               onChange={(event) => handleSortChange(event.target.value)}
@@ -800,6 +830,7 @@ export default function Home(): JSX.Element {
               </option>
               <option value="apertura">Abiertas primero</option>
             </select>
+            {canClear && <ClearButton clearSelections={clearSelections} />}
           </div>
         </nav>
 

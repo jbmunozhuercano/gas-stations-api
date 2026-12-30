@@ -113,14 +113,18 @@ export function MapLegend(): JSX.Element {
                     className={`grid h-3.5 w-3.5 place-items-center rounded-full ${item.colorClass}`}
                   >
                     <svg
-                      width="9"
-                      height="9"
+                      width="10"
+                      height="10"
                       viewBox="0 0 24 24"
                       fill="#ffffff"
                       aria-hidden="true"
                       focusable="false"
+                      className="h-2.5 w-2.5"
                     >
-                      <path d="m12 2.5 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17l-5.7 3.06 1.09-6.35-4.62-4.5 6.38-.93z" />
+                      <path
+                        d="m12 2.5 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17l-5.7 3.06 1.09-6.35-4.62-4.5 6.38-.93z"
+                        transform="translate(0 0.72)"
+                      />
                     </svg>
                   </span>
                 )}

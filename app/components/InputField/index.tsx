@@ -24,7 +24,7 @@ export function InputField({
   const showClear = searchTerm.length > 0 && !disabled && Boolean(onClear);
 
   return (
-    <div className="relative min-w-0 flex-1 lg:w-[240px] lg:flex-none">
+    <div className="relative min-w-0 flex-1 lg:w-full lg:flex-none xl:min-w-[180px] xl:flex-1">
       <input
         id="municipality-input"
         className={`h-10 w-full min-w-0 rounded-control border border-transparent bg-surface-muted px-3 text-[13px] text-ink transition-colors placeholder:text-ink-muted hover:border-line-strong focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-muted/70 disabled:text-ink-faint lg:h-10 lg:text-sm ${
