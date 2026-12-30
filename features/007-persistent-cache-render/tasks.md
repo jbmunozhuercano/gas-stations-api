@@ -1,6 +1,6 @@
 # Tasks: Caché persistente y renderizado incremental
 
-> Estado: implementado y verificado en la rama `feat/004-tailwind-redesign` (pendiente de merge/release).
+> Estado: implementado, verificado y mergeado en `main` mediante PR #43.
 > Verificación: `npm test -- --run` (31 archivos, 219 tests), `npm run lint` (0 errores; warning preexistente en `coverage/block-navigation.js`), `npm run build` y comprobación en navegador con `agent-browser`.
 
 ## Lote 1 — Caché persistente por comunidad (Tasks 1-3)

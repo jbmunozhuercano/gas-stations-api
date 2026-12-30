@@ -113,4 +113,4 @@ Reducir el coste de renderizado de la lista y del mapa (evitando trabajo repetid
   - Carga inicial sin CCAA: no se solicita Leaflet ni el chunk del mapa.
   - Andalucía: 2.069 estaciones totales; al hacer zoom 11 se montan 87 marcadores (antes se montaban todas); iconos locales desde `/leaflet/`, atribución OSM y `title`/`alt` con rótulo y municipio.
   - Teclado móvil simulado de 320 px: viewport visual 844 → 524 px, input visible en 432–471 px, `scrollY = 0`; al cerrar teclado vuelve a 844 px.
-- **Limitaciones:** validación móvil realizada con emulación/`visualViewport` simulado, no en iPhone físico; el solapamiento preexistente de los controles de zoom de Leaflet con `.listHeader` en escritorio no se abordó en este bloque.
+- **Limitaciones:** validación móvil realizada con emulación/`visualViewport` simulado, no en iPhone físico; el solapamiento preexistente de los controles de zoom de Leaflet con `.listHeader` en escritorio no se abordó en este bloque (resuelto después por `004-tailwind-redesign`).

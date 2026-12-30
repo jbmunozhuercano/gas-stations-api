@@ -1,6 +1,6 @@
 # Tasks: Renderizado bajo demanda de popups del mapa
 
-> Estado: implementado en la rama `feat/004-tailwind-redesign`. Requisitos en `spec.md` y arquitectura en `plan.md`.
+> Estado: implementado y mergeado en `main` mediante PR #43. Requisitos en `spec.md` y arquitectura en `plan.md`.
 
 ## Lote 1 — Montaje condicional (Tasks 1-3)
 

@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en `feat/004-tailwind-redesign` (pendiente de PR/merge/release). Detalle de requisitos en `spec.md`.
+Implementado y mergeado en `main` mediante PR #43. Detalle de requisitos en `spec.md`.
 
 ## Dependencia
 

@@ -1,6 +1,6 @@
 # Tasks: Pulido visual del mapa, la lista y los estados de carga
 
-> Estado: implementado y verificado en `feat/004-tailwind-redesign`. Pendiente de merge/release.
+> Estado: implementado, verificado y mergeado en `main` mediante PR #43.
 
 ## Lote 1 — Limpieza de información duplicada (Tasks 1-2)
 

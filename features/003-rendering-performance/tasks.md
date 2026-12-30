@@ -78,4 +78,5 @@
 
 ## Follow-ups
 - [x] AC-2 estricta: evitar reconstruir todas las `StationView` (y reparsear coordenadas/precio) cuando solo cambian favoritos, combustible o el reloj; añadir test con espías sobre `parseCoordinate`/`parsePrice`. Resuelto por `007-persistent-cache-render` (`buildStationBases`/`getFuelViews`/`buildOpenStatusMap`).
-- [ ] Validar foco de estación lejana/popup y teclado en iPhone físico; revisar el solapamiento preexistente de controles de zoom Leaflet con `.listHeader` en escritorio.
+- [ ] Validar foco de estación lejana/popup y teclado en iPhone físico.
+- [x] Revisar el solapamiento preexistente de controles de zoom Leaflet con `.listHeader` en escritorio (resuelto por `004-tailwind-redesign`; verificado a 1440×1000).

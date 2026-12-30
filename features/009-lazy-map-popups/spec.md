@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en `feat/004-tailwind-redesign`. Depende de `003-rendering-performance` (viewport y clustering), `006-visual-polish-map-list` (precio protagonista en `StationCard`) y `007-persistent-cache-render` (vistas estables). Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado y mergeado en `main` mediante PR #43. Depende de `003-rendering-performance` (viewport y clustering), `006-visual-polish-map-list` (precio protagonista en `StationCard`) y `007-persistent-cache-render` (vistas estables).
 
 ## Goal
 
@@ -82,7 +82,7 @@ Reducir el coste de montar el mapa cuando hay muchos marcadores visibles: hoy ca
 
 ## Verificación
 
-- Implementación en `feat/004-tailwind-redesign`: `StationMarker` mantiene el `<Popup>` enlazado al marcador, escucha `popupopen`/`popupclose` con `eventHandlers` estables y monta `StationCard` solo mientras el popup está abierto; al abrir ejecuta `popup.update()` para recalcular la geometría. `MapController` reintenta la apertura de la estación enfocada hasta que su marcador está registrado en el zoom de foco (16), evitando perderla si todavía forma parte de un cluster tras `flyTo`.
+- Implementación (PR #43): `StationMarker` mantiene el `<Popup>` enlazado al marcador, escucha `popupopen`/`popupclose` con `eventHandlers` estables y monta `StationCard` solo mientras el popup está abierto; al abrir ejecuta `popup.update()` para recalcular la geometría. `MapController` reintenta la apertura de la estación enfocada hasta que su marcador está registrado en el zoom de foco (16), evitando perderla si todavía forma parte de un cluster tras `flyTo`.
 - Tests: `npm test -- --run` → 34 archivos / 267 tests OK. Nuevo `app/components/GasStationsMap/__tests__/GasStationsMapPopupLifecycle.test.tsx` (5 tests): sin popup no hay `StationCard`; abrir monta una única tarjeta, `popup.update()` actualiza geometría, cerrar desmonta y abrir otro deja solo la nueva; reabrir monta con props actualizados (`favoriteIds`); foco programático abre el popup, incluido el caso de un marcador que se registra tarde.
 - Estática: `npm run lint` → 0 errores (1 warning preexistente en `coverage/block-navigation.js`); `npm run build` → compilación, TypeScript y generación estática correctas.
 - Medición en navegador con `agent-browser` (`1440×1000`, `/?ccaa=01`, baseline `849fafa` en `:3011` frente a la implementación en `:3012`):
