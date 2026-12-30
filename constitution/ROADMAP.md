@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current State (v2.6.1)
+## Current State (v3.0.0)
 
 Stable production SPA with:
 
