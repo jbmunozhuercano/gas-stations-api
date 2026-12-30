@@ -7,13 +7,13 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={() => {}}
       />
     );
     expect(
-      screen.getByPlaceholderText('Introduce el municipio_')
+      screen.getByPlaceholderText('Municipio, estación o C.P.')
     ).toBeInTheDocument();
   });
 
@@ -22,7 +22,7 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={onInputChange}
       />
@@ -39,7 +39,7 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={onInputChange}
       />
@@ -56,7 +56,7 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={onInputChange}
       />
@@ -78,7 +78,7 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={onInputChange}
       />
@@ -94,7 +94,7 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={() => {}}
         disabled={true}
@@ -107,7 +107,7 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={() => {}}
         disabled={false}
@@ -120,23 +120,74 @@ describe('InputField', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm=""
         onInputChange={() => {}}
       />
     );
-    expect(screen.getByLabelText('Buscar por municipio')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Buscar por municipio, estación o código postal')
+    ).toBeInTheDocument();
   });
 
   it('displays current search term value', () => {
     render(
       <InputField
         type="text"
-        placeholder="Introduce el municipio_"
+        placeholder="Municipio, estación o C.P."
         searchTerm="Valencia"
         onInputChange={() => {}}
       />
     );
     expect(screen.getByRole('textbox')).toHaveValue('Valencia');
+  });
+
+  it('shows a clear button only when there is text and the field is enabled', () => {
+    const onClear = vi.fn();
+    const { rerender } = render(
+      <InputField
+        type="text"
+        placeholder="Municipio, estación o C.P."
+        searchTerm=""
+        onInputChange={() => {}}
+        onClear={onClear}
+        disabled={false}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Limpiar búsqueda' })
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <InputField
+        type="text"
+        placeholder="Municipio, estación o C.P."
+        searchTerm="Valencia"
+        onInputChange={() => {}}
+        onClear={onClear}
+        disabled
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Limpiar búsqueda' })
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <InputField
+        type="text"
+        placeholder="Municipio, estación o C.P."
+        searchTerm="Valencia"
+        onInputChange={() => {}}
+        onClear={onClear}
+        disabled={false}
+      />
+    );
+    const clearButton = screen.getByRole('button', {
+      name: 'Limpiar búsqueda',
+    });
+    expect(clearButton).toHaveAttribute('type', 'button');
+    fireEvent.click(clearButton);
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 });

@@ -23,6 +23,8 @@ Testing framework: **Vitest** with **React Testing Library**. Test files are in 
 - **App Router** — all routes under `app/`. No `pages/` directory.
 - **Data fetching** — the browser calls the ministry API directly (CORS `Access-Control-Allow-Origin: *`). Base URL and URL builders live in `app/constants/ministryApi.ts`. There are no API proxy routes.
 - **Single page** — `app/page.tsx` is the entire client-side app (`'use client'`).
+- **Station data cache** — `app/utils/stationCache.ts` keeps a 10-minute in-memory cache backed by `sessionStorage` (`gasStationsCache:v1:` prefix, max 3 regions, LRU/quota-safe). Station views are derived incrementally: `buildStationBases` caches per-`Station` coordinates and all fuel prices; `getFuelViews` caches per base array/fuel; `buildOpenStatusMap` handles clock ticks separately.
+- **Map loader** — `app/utils/mapLoader.ts` is the shared idempotent Leaflet dynamic import/preload loader. Preload only on user intent/focus/selection, never on initial load; respects `saveData`.
 - **Leaflet map** — `GasStationsMap` is dynamically imported with `ssr: false` (required for Leaflet in Next.js).
 - **Path alias** — `@/*` maps to the project root.
 

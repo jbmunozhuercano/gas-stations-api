@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeSearchText, matchesStation } from '../search';
+import {
+  normalizeSearchText,
+  matchesStation,
+  filterStationsBySearch,
+} from '../search';
 import type { Station } from '../../types/station';
 
 const station: Station = {
@@ -14,6 +18,22 @@ const station: Station = {
   'Precio Gasolina 98 E5': '1,70',
   'Precio Gasoleo A': '1,40',
   'Precio Gasoleo Premium': '1,60',
+};
+
+const alicanteStation: Station = {
+  ...station,
+  IDEESS: '002',
+  Rótulo: 'REPSOL',
+  Municipio: 'Alicante/Alacant',
+  'C.P.': '03013',
+};
+
+const xeracoGhostStation: Station = {
+  ...station,
+  IDEESS: '003',
+  Rótulo: 'BP AP7 LA SAFOR ALICANTE',
+  Municipio: 'Xeraco',
+  'C.P.': '46770',
 };
 
 describe('normalizeSearchText', () => {
@@ -45,5 +65,32 @@ describe('matchesStation', () => {
 
   it('returns true for an empty term', () => {
     expect(matchesStation(station, '')).toBe(true);
+  });
+});
+
+describe('filterStationsBySearch', () => {
+  const stations = [station, alicanteStation, xeracoGhostStation];
+
+  it('prioritizes municipality matches over rótulo matches', () => {
+    expect(filterStationsBySearch(stations, 'Alicante')).toEqual([
+      alicanteStation,
+    ]);
+  });
+
+  it('matches municipalities ignoring accents and case', () => {
+    expect(filterStationsBySearch(stations, 'ALCORCON')).toEqual([station]);
+  });
+
+  it('falls back to postal code when no municipality matches', () => {
+    expect(filterStationsBySearch(stations, '28921')).toEqual([station]);
+  });
+
+  it('falls back to rótulo when neither municipality nor postal code matches', () => {
+    expect(filterStationsBySearch(stations, 'servicio')).toEqual([station]);
+  });
+
+  it('returns all stations for an empty term and none when nothing matches', () => {
+    expect(filterStationsBySearch(stations, '')).toEqual(stations);
+    expect(filterStationsBySearch(stations, 'madrid')).toEqual([]);
   });
 });

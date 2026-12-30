@@ -1,58 +1,79 @@
 # Roadmap
 
-## Current State (v2.6.1)
+## Current State (v3.0.0)
 
 Stable production SPA with:
 
-- Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute in-memory cache per community
-- Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states
-- GPS geolocation, 3 km nearby-station filtering and distance sorting
-- Opening hours detection in `Europe/Madrid`, including schedules crossing midnight
+- Direct browser fetch from the official ministry API (`energia.serviciosmin.gob.es`), with `AbortController`, 10 s timeout and 10-minute cache per community persisted in `sessionStorage` (up to 3 regions, LRU and quota-safe)
+- Region and municipality/postal-code/brand filtering (accent-insensitive search) with accessible loading, empty and error/retry states, inline clear button and quick community chips
+- Shareable view state via URL (`ccaa`, `q`, `fuel`, `station`, `open`, `sort`) with `replaceState`, direct station links, and versioned `localStorage` preferences for last community and fuel
+- GPS geolocation, 3 km nearby-station filtering and distance sorting, plus configurable price/distance/open-first ordering when location is active
+- Opening hours detection in `Europe/Madrid`, including schedules crossing midnight, with open-now filtering and an open-only empty state
 - Favorite stations persisted in `localStorage`, shown in the list and map popup, sorted first
 - Desktop favorites-only panel when no search/location filter is active
-- Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection), local marker assets, OpenStreetMap attribution, accessible marker titles
-- Viewport-based marker rendering, `fitBounds` framing and focus/popup handling
+- Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection) with shared idempotent loader and intent-based preload, local marker assets, OpenStreetMap attribution, accessible marker titles
+- Viewport-based marker rendering, `fitBounds` framing, focused-marker halo and focus/popup handling
+- On-demand popup card rendering: only the open Leaflet popup mounts `StationCard`, refreshing geometry after the deferred mount and retrying focused-marker opening until the marker is available at focus zoom
+- Accessible map legend (collapsible on mobile) with four semantic colors plus closed `×` and cheapest-star symbols, circular clusters with `99+` label, and protagonist fuel price with average delta and estimated 50 L tank savings in popup
+- Active station ticket synced between map and list, deterministic cheapest-station badge/text in list and popup, and non-color marker cues for closed and cheapest stations
+- Map error boundary with retry fallback that keeps the station list usable
+- Share station from the map popup via Web Share API with clipboard fallback and accessible confirmation
+- Polite screen-reader announcements for filter, search, location, fuel, open-filter and order changes
+- Installable PWA manifest with generated application icons
+- Skeleton placeholders for the station list while loading, with no duplicate live-region announcements
 - 50-station initial list limit with accessible «Ver más», CSS animations only (`prefers-reduced-motion` respected)
 - Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
-- Mobile filter bar aware of the virtual keyboard via `visualViewport`
-- Responsive layout (mobile, tablet, desktop)
-- Vitest + React Testing Library suite (~126 tests) with coverage tooling
+- Mobile filter bar aware of the virtual keyboard via `visualViewport`, with secondary filters in a collapsible panel and the `Filtros` toggle on the bottom row
+- Responsive layout (mobile, tablet, desktop) with balanced desktop filter-grid columns and a single-row bar from `xl`
+- Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
+- Vitest + React Testing Library suite (289 tests) with coverage tooling
 
 Delivered SDD features:
 
 - `001-favorite-gas-station` — implemented in v2.5.0 and extended (popup heart, desktop panel)
 - `002-ux-reliability` — implemented and merged in v2.6.0
 - `003-rendering-performance` — implemented, merged via PR #39 and released in v2.6.1
+- `004-tailwind-redesign` — implemented on `feat/004-tailwind-redesign`
+- `005-search-url-preferences` — implemented on `feat/004-tailwind-redesign`
+- `006-visual-polish-map-list` — implemented on `feat/004-tailwind-redesign`
+- `007-persistent-cache-render` — implemented on `feat/004-tailwind-redesign`
+- `008-share-open-savings` — implemented on `feat/004-tailwind-redesign`
+- `009-lazy-map-popups` — implemented on `feat/004-tailwind-redesign`
+- `010-map-list-clarity` — implemented on `feat/004-tailwind-redesign`
+
+No pending SDD features are currently specified.
 
 ## Phase 1: Quality & Reliability
 
 - [ ] Increase test coverage to 80%+
 - [x] Unit and component test suite for utilities and key components (Vitest + RTL)
 - [ ] Add E2E tests for critical user flows
-- [ ] Implement error boundary for map component
+- [x] Implement error boundary for map component
 - [x] Loading, empty and error-with-retry states for data fetching and map placeholder
-- [ ] Add loading skeletons for better UX during data fetch
+- [x] Add loading skeletons for better UX during data fetch
 
 ## Phase 2: Enhanced Filtering
 
 - [ ] Filter by fuel type price range
 - [x] Filter nearby stations within 3 km from GPS location and sort by distance
-- [ ] Save preferred fuel type in localStorage
-- [ ] Remember last selected region
+- [x] Filter open-now stations and choose price/distance/open-first ordering
+- [x] Save preferred fuel type in localStorage
+- [x] Remember last selected region
 
 ## Phase 3: Offline & Performance
 
 - [ ] Service worker for offline map tiles
-- [ ] Persist API responses in localStorage (current cache is in-memory, 10 min)
+- [x] Persist API responses in sessionStorage (3 communities, 10-min TTL, LRU and quota-safe)
 - [x] Incremental station list rendering with 50-item limit / «Ver más»
 - [x] Optimize bundle size and lazy-load Leaflet map (dynamic import, local assets)
 - [x] Render only viewport markers (including lazy focus handling)
+- [x] Mount popup card content on demand while the Leaflet popup is open
 
 ## Phase 4: Accessibility & i18n
 
 - [ ] Full WCAG 2.2 AA compliance audit
 - [ ] Keyboard navigation for map markers
-- [ ] Screen reader announcements for filter changes
+- [x] Screen reader announcements for filter changes
 - [ ] English language support
 - [x] Accessible list/card controls, marker labels/titles and reduced-motion support
 - [x] Mobile keyboard-aware filter bar
@@ -61,12 +82,24 @@ Delivered SDD features:
 
 - [ ] Price history charts (if API supports historical data)
 - [x] Favorite stations persisted in localStorage
-- [ ] Share station via URL
-- [ ] PWA manifest for installability
+- [x] Share view via URL (community, query and fuel)
+- [x] Share station via URL (direct link to a specific station)
+- [x] Share focused station from the map popup with native share/clipboard fallback
+- [x] PWA manifest for installability
+
+## Follow-ups (from 009)
+
+- [ ] Revisar el recorte vertical del popup en móvil cuando la tarjeta supera la altura del mapa (preexistente, detectado en la verificación de 009)
+
+## Follow-ups (from 010)
+
+- [ ] Validar la simbología de cerrada/más barata con usuarios con daltonismo o baja visión
+- [ ] Evaluar si la insignia `Más barata` debe aparecer también en el título de la pestaña o en un resumen de resultados
+- [ ] Revisar la altura de la quinta fila de la leyenda en pantallas móviles pequeñas
 
 ## Follow-ups (from 003)
 
-- [ ] Avoid rebuilding all `StationView` values when only favorites, fuel or the clock change (strict AC-2)
+- [x] Avoid rebuilding all `StationView` values when only favorites, fuel or the clock change (strict AC-2; resolved by `007-persistent-cache-render`)
 - [ ] Verify far-station focus/popup and physical-device keyboard behavior
 - [ ] Resolve pre-existing overlap of Leaflet zoom controls with `.listHeader` on desktop
 

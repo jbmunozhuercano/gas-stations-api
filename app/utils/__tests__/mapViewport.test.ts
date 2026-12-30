@@ -35,8 +35,6 @@ function makeView(
     latLng: [lat, lon],
     priceValue,
     priceText: String(priceValue),
-    isOpen: true,
-    isFavorite: false,
   };
 }
 

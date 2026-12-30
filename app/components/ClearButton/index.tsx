@@ -1,5 +1,4 @@
 import { JSX } from 'react';
-import styles from './ClearButton.module.css';
 
 type ClearButtonProps = {
   clearSelections: () => void;
@@ -10,7 +9,8 @@ export function ClearButton({
 }: ClearButtonProps): JSX.Element {
   return (
     <button
-      className={styles.button}
+      type="button"
+      className="col-span-2 flex h-10 w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink lg:col-span-1 lg:col-start-4 lg:w-full xl:w-[108px]"
       onClick={clearSelections}
       aria-label="Limpiar todas las selecciones"
     >
@@ -18,17 +18,17 @@ export function ClearButton({
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
         focusable="false"
+        className="h-4 w-4 shrink-0"
       >
-        <path d="M3 21h18" />
-        <path d="M5.5 14.5 13 7l5 5-7.5 7.5H8.5L5.5 16.5z" />
-        <path d="M11 9.5 16 14.5" />
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
       </svg>
-      <span className={styles.label}>Limpiar</span>
+      <span>Limpiar</span>
     </button>
   );
 }

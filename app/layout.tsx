@@ -1,14 +1,20 @@
 import type { Metadata, Viewport } from 'next';
-import { Smooch_Sans } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { Header } from './components/Header';
 import { SeoText } from './components/Prefooter';
 import { Footer } from './components/Footer';
 
-const smoochSans = Smooch_Sans({
-  variable: '--smooch-sans-font',
-  weight: ['400', '700'],
+const geist = Geist({
+  variable: '--font-geist',
   subsets: ['latin'],
+  display: 'swap',
+});
+
+const geistMono = Geist_Mono({
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -54,6 +60,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://gas-stations-api-hazel.vercel.app',
   },
+  manifest: '/manifest.webmanifest',
 };
 
 export const viewport: Viewport = {
@@ -82,7 +89,10 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="es" className={smoochSans.className}>
+    <html
+      lang="es"
+      className={`${geist.variable} ${geistMono.variable}`}
+    >
       <head>
         <link
           rel="preconnect"
@@ -94,7 +104,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body>
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Header />
         {children}
         <SeoText />

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { buildStationViews, parsePrice } from '../stationView';
+import {
+  buildBaseStationViews,
+  buildStationViews,
+  getFuelViews,
+  getOpenStatusMap,
+  parsePrice,
+} from '../stationView';
 import type { Station } from '../../types/station';
 
 const FIXED_NOW = new Date('2026-01-15T12:00:00Z');
@@ -75,5 +81,126 @@ describe('buildStationViews', () => {
     });
     expect(Number.isNaN(views[0].priceValue)).toBe(true);
     expect(views[0].priceText).toBe('');
+  });
+});
+
+describe('incremental station views', () => {
+  function makeTrackedStation() {
+    let coordinateReads = 0;
+    const priceReads = {
+      'Precio Gasolina 95 E5': 0,
+      'Precio Gasoleo A': 0,
+    };
+    const station = {
+      IDEESS: '010',
+      Rótulo: 'Incremental',
+      Municipio: 'Madrid',
+      'C.P.': '28001',
+      Horario: 'L-D: 06:00-22:00',
+      'Precio Gasolina 95 E5': '1,45',
+      'Precio Gasolina 98 E5': '',
+      'Precio Gasoleo A': '1,35',
+      'Precio Gasoleo Premium': '',
+    } as Station;
+
+    Object.defineProperty(station, 'Latitud', {
+      enumerable: true,
+      get() {
+        coordinateReads += 1;
+        return '40,4168';
+      },
+    });
+    Object.defineProperty(station, 'Longitud (WGS84)', {
+      enumerable: true,
+      get() {
+        coordinateReads += 1;
+        return '-3,7038';
+      },
+    });
+    Object.defineProperty(station, 'Precio Gasolina 95 E5', {
+      enumerable: true,
+      value: {
+        toString() {
+          priceReads['Precio Gasolina 95 E5'] += 1;
+          return '1,45';
+        },
+      },
+    });
+    Object.defineProperty(station, 'Precio Gasoleo A', {
+      enumerable: true,
+      value: {
+        toString() {
+          priceReads['Precio Gasoleo A'] += 1;
+          return '1,35';
+        },
+      },
+    });
+
+    return {
+      station,
+      priceReads,
+      get coordinateReads() {
+        return coordinateReads;
+      },
+    };
+  }
+
+  it('parses coordinates once per station across filtered arrays', () => {
+    const tracked = makeTrackedStation();
+
+    const first = buildBaseStationViews([tracked.station]);
+    const second = buildBaseStationViews([tracked.station]);
+    const third = buildBaseStationViews([tracked.station]);
+
+    expect(tracked.coordinateReads).toBe(2);
+    expect(first[0]).toBe(second[0]);
+    expect(first[0]).toBe(third[0]);
+    expect(first[0].lat).toBe(40.4168);
+    expect(first[0].lon).toBe(-3.7038);
+  });
+
+  it('parses each selected fuel once and reuses it across repeated view builds', () => {
+    const tracked = makeTrackedStation();
+    const baseViews = buildBaseStationViews([tracked.station]);
+
+    const gasolineFirst = getFuelViews(baseViews, {
+      priceKey: 'Precio Gasolina 95 E5',
+    });
+    const gasolineSecond = getFuelViews(
+      buildBaseStationViews([tracked.station]),
+      { priceKey: 'Precio Gasolina 95 E5' },
+    );
+    const diesel = getFuelViews(baseViews, { priceKey: 'Precio Gasoleo A' });
+    getFuelViews(baseViews, { priceKey: 'Precio Gasoleo A' });
+
+    expect(tracked.priceReads['Precio Gasolina 95 E5']).toBe(1);
+    expect(tracked.priceReads['Precio Gasoleo A']).toBe(1);
+    expect(gasolineFirst[0].priceValue).toBe(1.45);
+    expect(gasolineSecond[0].priceValue).toBe(1.45);
+    expect(diesel[0].priceValue).toBe(1.35);
+    expect(tracked.coordinateReads).toBe(2);
+  });
+
+  it('recomputes open statuses separately without rebuilding price views', () => {
+    const tracked = makeTrackedStation();
+    const baseViews = buildBaseStationViews([tracked.station]);
+    const views = getFuelViews(baseViews, {
+      priceKey: 'Precio Gasolina 95 E5',
+    });
+
+    const open = getOpenStatusMap(
+      baseViews,
+      new Date('2026-01-15T12:00:00Z'),
+    );
+    const closed = getOpenStatusMap(
+      baseViews,
+      new Date('2026-01-15T23:00:00Z'),
+    );
+
+    expect(open.get('010')).toBe(true);
+    expect(closed.get('010')).toBe(false);
+    expect(tracked.priceReads['Precio Gasolina 95 E5']).toBe(1);
+    expect(tracked.coordinateReads).toBe(2);
+    expect(views[0].station).toBe(tracked.station);
   });
 });

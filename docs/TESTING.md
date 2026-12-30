@@ -57,8 +57,9 @@ This document outlines the recommended testing strategy for the gas-stations-api
 | `GasTypeSelector` | Renders fuel options; calls onChange with correct value |
 | `ClearButton` | Calls clearSelections on click |
 | `LocationButton` | Shows loading text; disabled when loading |
-| `LocationInfo` | Auto-dismisses after 3s; displays correct info |
-| `StationCard` | Renders station details; shows distance when provided; Google Maps link has correct target |
+| `MapLegend` | Opens/closes with `aria-expanded`/`aria-controls`; renders the four color meanings plus the closed and cheapest glyphs |
+| `StationCard` | Renders protagonist fuel price and delta; shows distance when provided; Google Maps link has correct target; cheapest badge coexists with closed status |
+| `StationList` | Renders station counts/media, location-radius badge and loading skeleton; active ticket and cheapest badge follow visibility and filters |
 | `Header` | Renders title; displays formatted date |
 
 ### 4. API Route Tests
@@ -295,3 +296,44 @@ describe('GET /api/region', () => {
 - Mock external API calls; never call real external services in tests
 - Keep tests independent; each test should set up its own state
 - Use `beforeEach` for common setup, avoid shared state between tests
+
+---
+
+## Current Suite Status
+
+The project uses Vitest + React Testing Library with tests colocated in `__tests__/` directories. Run with `npm test -- --run` (currently 36 files and 289 tests). Relevant coverage for feature 007:
+
+- `app/utils/__tests__/stationCache.test.ts` — persistence, expiry, corrupt data, LRU, quota and selective cleanup
+- `app/utils/__tests__/mapLoader.test.ts` — single cached import, idle/timeout preload, `saveData`, silent errors
+- `app/utils/__tests__/stationViewSpies.test.ts` — parse spies confirming no coordinate/price reparsing on fuel change
+- `app/__tests__/page.test.tsx` — session restore without fetch/spinner, preload triggers and incremental clock tick
+- `app/components/Select/__tests__/Select.test.tsx` — selection intent callback and disabled guard
+- `app/components/MapErrorBoundary/__tests__/MapErrorBoundary.test.tsx` — map fallback and retry
+- `app/utils/__tests__/shareState.test.ts` — shared `station`, `open` and `sort` URL parameters, validation and preservation of foreign parameters/hash
+- `app/__tests__/manifest.test.ts` — PWA manifest metadata and icons
+
+Feature 008 adds:
+
+- `app/utils/__tests__/shareUrl.test.ts` — Web Share API, cancellation, clipboard fallback, double failure and SSR/missing browser APIs
+- `app/utils/__tests__/stationSort.test.ts` — open-only filter, price/distance/opening orders, favourites first, deterministic ties and distance fallback
+- `app/utils/__tests__/priceFormat.test.ts` — estimated 50 L tank difference text, tone, rounding and invalid input
+- `app/components/StationCard/__tests__/StationCard.test.tsx` — share button states, silent cancellation, accessible feedback and tank savings line
+- `app/components/StationList/__tests__/StationList.test.tsx` — external sort modes, header labels and ordering before the 50-item limit
+- `app/__tests__/page.test.tsx` — URL hydration/sync for `open`/`sort`, open filter, empty state, sort controls, filtering announcements and absolute station share URL
+
+Run `npm run lint` (0 errors; pre-existing `coverage/block-navigation.js` warning) and `npm run build` before closing a feature.
+
+Feature 009 adds:
+
+- `app/components/GasStationsMap/__tests__/GasStationsMapPopupLifecycle.test.tsx` — lazy `StationCard` mount/unmount on `popupopen`/`popupclose`, single open card, `popup.update()` geometry refresh, current props on reopen, and programmatic focus including delayed marker registration
+
+Feature 010 adds:
+
+- `app/utils/__tests__/stationInsights.test.ts` — deterministic cheapest station with finite positive prices, fewer than two valid stations, ties by `IDEESS`, and fuel-view changes
+- `app/components/GasStationsMap/__tests__/GasStationsMap.test.ts` — cached marker variants for focus/cheapest/closed combinations, SVG glyphs, dimensions/anchors and accessible labels
+- `app/components/GasStationsMap/__tests__/GasStationsMapPopupLifecycle.test.tsx` — marker selection callback on click/popup open without duplicate notification, and cheapest/closed popup badges
+- `app/components/StationList/__tests__/StationList.test.tsx` — active ticket `aria-current` and visual state, hidden-active behavior, cheapest badge and combination with closed/favorite states
+- `app/components/StationCard/__tests__/StationCard.test.tsx` — cheapest badge presence, default absence and coexistence with closed status
+- `app/components/MapLegend/__tests__/MapLegend.test.tsx` — fifth `Más barata` entry and closed/cheapest glyph markers
+- `app/__tests__/page.test.tsx` — cheapest recalculation on fuel/open-filter changes and marker selection activating the list ticket without extra map focus or scroll
+

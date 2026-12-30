@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Select } from '..';
 import { clearCommunitiesCache } from '../../../utils/communities';
@@ -102,5 +102,29 @@ describe('Select', () => {
       expect(screen.getByText('Andalucía')).toBeInTheDocument();
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls onSelectionIntent on focus, pointer down and open keys when enabled', async () => {
+    const onSelectionIntent = vi.fn();
+    render(
+      <Select
+        regionCode=""
+        setRegionCode={() => {}}
+        onSelectionIntent={onSelectionIntent}
+      />,
+    );
+    const select = screen.getByRole('combobox');
+    fireEvent.focus(select);
+    fireEvent.pointerDown(select);
+    expect(onSelectionIntent).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(select).toBeEnabled());
+    fireEvent.focus(select);
+    fireEvent.pointerDown(select);
+    fireEvent.keyDown(select, { key: 'ArrowDown' });
+    fireEvent.keyDown(select, { key: 'Enter' });
+    fireEvent.keyDown(select, { key: 'a' });
+
+    expect(onSelectionIntent).toHaveBeenCalledTimes(4);
   });
 });
