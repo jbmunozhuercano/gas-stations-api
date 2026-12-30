@@ -5,21 +5,30 @@ const PANEL_ID = 'map-legend-panel';
 const LEGEND_ITEMS = [
   {
     colorClass: 'bg-signal-green',
+    glyph: 'dot',
     label: 'Abierta · precio inferior a la media',
   },
   {
     colorClass: 'bg-signal-yellow',
+    glyph: 'dot',
     label: 'Abierta · precio igual a la media',
   },
   {
     colorClass: 'bg-signal-red',
+    glyph: 'dot',
     label: 'Abierta · precio superior a la media',
   },
   {
     colorClass: 'bg-signal-grey',
+    glyph: 'closed',
     label: 'Cerrada',
   },
-];
+  {
+    colorClass: 'bg-ink',
+    glyph: 'cheapest',
+    label: 'Más barata',
+  },
+] as const;
 
 export function MapLegend(): JSX.Element {
   const [open, setOpen] = useState(false);
@@ -68,9 +77,54 @@ export function MapLegend(): JSX.Element {
           {LEGEND_ITEMS.map((item) => (
             <li key={item.label} className="flex items-start gap-2">
               <span
-                className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.colorClass}`}
+                className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center"
                 aria-hidden="true"
-              />
+                data-glyph={item.glyph}
+              >
+                {item.glyph === 'dot' && (
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${item.colorClass}`}
+                  />
+                )}
+                {item.glyph === 'closed' && (
+                  <span
+                    className={`grid h-3.5 w-3.5 place-items-center rounded-full ${item.colorClass}`}
+                  >
+                    <svg
+                      width="8"
+                      height="8"
+                      viewBox="0 0 8 8"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="4" cy="4" r="4" fill="#ffffff" />
+                      <path
+                        d="M2.4 2.4 5.6 5.6M5.6 2.4 2.4 5.6"
+                        fill="none"
+                        stroke="#47515a"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                )}
+                {item.glyph === 'cheapest' && (
+                  <span
+                    className={`grid h-3.5 w-3.5 place-items-center rounded-full ${item.colorClass}`}
+                  >
+                    <svg
+                      width="9"
+                      height="9"
+                      viewBox="0 0 24 24"
+                      fill="#ffffff"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="m12 2.5 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17l-5.7 3.06 1.09-6.35-4.62-4.5 6.38-.93z" />
+                    </svg>
+                  </span>
+                )}
+              </span>
               <span>{item.label}</span>
             </li>
           ))}

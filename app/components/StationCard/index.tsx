@@ -23,6 +23,7 @@ interface StationCardProps {
   showDistance?: boolean;
   isFavorite?: boolean;
   isOpen?: boolean | null;
+  isCheapest?: boolean;
   highlightFuelKey?: keyof Station;
   averagePrice?: number;
   onToggleFavorite?: (ideess: string) => void;
@@ -55,6 +56,7 @@ export const StationCard = memo(function StationCard({
   showDistance = false,
   isFavorite = false,
   isOpen,
+  isCheapest = false,
   highlightFuelKey,
   averagePrice,
   onToggleFavorite,
@@ -133,9 +135,28 @@ export const StationCard = memo(function StationCard({
           <h4 className="mt-0.5 break-words text-[0.98rem] font-semibold leading-snug tracking-[-0.01em] text-ink">
             {station.Rótulo}
           </h4>
-          {stationIsOpen === false && (
-            <span className="mt-1.5 inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 text-[0.65rem] font-medium text-signal-red">
-              Cerrada
+          {(isCheapest || stationIsOpen === false) && (
+            <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {isCheapest && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[0.65rem] font-semibold text-accent">
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="m12 2.5 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17l-5.7 3.06 1.09-6.35-4.62-4.5 6.38-.93z" />
+                  </svg>
+                  Más barata
+                </span>
+              )}
+              {stationIsOpen === false && (
+                <span className="inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 text-[0.65rem] font-medium text-signal-red">
+                  Cerrada
+                </span>
+              )}
             </span>
           )}
         </div>

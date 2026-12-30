@@ -14,12 +14,15 @@ import type { StationView } from '../../../utils/stationView';
 
 interface MockMarker {
   title: string;
+  alt: string;
   handlers: {
+    click?: () => void;
     popupopen?: () => void;
     popupclose?: () => void;
   };
   openPopup: () => void;
   closePopup: () => void;
+  clickMarker: () => void;
 }
 
 const leafletMock = vi.hoisted(() => {
@@ -72,20 +75,27 @@ vi.mock('react-leaflet', () => {
       children?: ReactNode;
       eventHandlers?: MockMarker['handlers'];
       title?: string;
+      alt?: string;
     }
-  >(function MockMarker({ children, eventHandlers, title = '' }, ref) {
+  >(function MockMarker(
+    { children, eventHandlers, title = '', alt = '' },
+    ref,
+  ) {
     const markerRef = useRef<MockMarker | null>(null);
     if (!markerRef.current) {
       const marker: MockMarker = {
         title,
+        alt,
         handlers: {},
         openPopup: () => marker.handlers.popupopen?.(),
         closePopup: () => marker.handlers.popupclose?.(),
+        clickMarker: () => marker.handlers.click?.(),
       };
       markerRef.current = marker;
     }
 
     markerRef.current.title = title;
+    markerRef.current.alt = alt;
     markerRef.current.handlers = eventHandlers ?? {};
     const [ready, setReady] = useState(leafletMock.registrationDelay === 0);
 
@@ -117,7 +127,7 @@ vi.mock('react-leaflet', () => {
     }, [ready, title]);
 
     return (
-      <div data-testid="marker" data-title={title}>
+      <div data-testid="marker" data-title={title} data-alt={alt}>
         {children}
       </div>
     );
@@ -224,7 +234,11 @@ function renderMap(overrides: Partial<Parameters<typeof GasStationsMap>[0]> = {}
 }
 
 function getMarker(name: string): MockMarker {
-  const marker = leafletMock.markers.get(`${name} - Madrid`);
+  const exact = leafletMock.markers.get(`${name} - Madrid`);
+  if (exact) return exact;
+  const marker = [...leafletMock.markers.values()].find((candidate) =>
+    candidate.title.startsWith(`${name} - Madrid`),
+  );
   if (!marker) throw new Error(`Marker not registered: ${name}`);
   return marker;
 }
@@ -395,5 +409,81 @@ describe('GasStationsMap popup lifecycle', () => {
         ).toBeInTheDocument(),
       { timeout: 2500 },
     );
+  });
+
+  it('notifies marker selection once per popup opening and on marker click', async () => {
+    const onStationSelect = vi.fn();
+    renderMap({ onStationSelect });
+    await waitFor(() => expect(leafletMock.markers.size).toBe(3));
+
+    act(() => {
+      getMarker('Estación A').openPopup();
+    });
+    expect(onStationSelect).toHaveBeenCalledTimes(1);
+    expect(onStationSelect).toHaveBeenLastCalledWith(stationA);
+
+    act(() => {
+      getMarker('Estación A').closePopup();
+      getMarker('Estación A').clickMarker();
+    });
+    expect(onStationSelect).toHaveBeenCalledTimes(2);
+    expect(onStationSelect).toHaveBeenLastCalledWith(stationA);
+
+    act(() => {
+      getMarker('Estación A').openPopup();
+    });
+    expect(onStationSelect).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      getMarker('Estación A').closePopup();
+      getMarker('Estación B').openPopup();
+    });
+    expect(onStationSelect).toHaveBeenCalledTimes(3);
+    expect(onStationSelect).toHaveBeenLastCalledWith(stationB);
+  });
+
+  it('shows cheapest and status labels and badges on markers and popup', async () => {
+    renderMap({
+      cheapestStationId: '002',
+      openById: new Map([
+        ['001', true],
+        ['002', false],
+        ['003', null],
+      ]),
+    });
+    await waitFor(() => expect(leafletMock.markers.size).toBe(3));
+
+    const markers = screen.getAllByTestId('marker');
+    const markerA = markers.find(
+      (marker) =>
+        marker.getAttribute('data-title') ===
+        'Estación A - Madrid · Abierta',
+    );
+    const markerB = markers.find(
+      (marker) =>
+        marker.getAttribute('data-title') ===
+        'Estación B - Madrid · Cerrada · Más barata',
+    );
+    const markerC = markers.find(
+      (marker) => marker.getAttribute('data-title') === 'Estación C - Madrid',
+    );
+    expect(markerA).toBeDefined();
+    expect(markerA).toHaveAttribute(
+      'data-alt',
+      'Estación A - Madrid · Abierta',
+    );
+    expect(markerB).toBeDefined();
+    expect(markerB).toHaveAttribute(
+      'data-alt',
+      'Estación B - Madrid · Cerrada · Más barata',
+    );
+    expect(markerC).toBeDefined();
+
+    act(() => {
+      getMarker('Estación B').openPopup();
+    });
+
+    expect(screen.getByText('Más barata')).toBeInTheDocument();
+    expect(screen.getByText('Cerrada')).toBeInTheDocument();
   });
 });

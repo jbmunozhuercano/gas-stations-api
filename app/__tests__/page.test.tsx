@@ -42,14 +42,25 @@ vi.mock('next/dynamic', () => ({
     function MockMap({
       focusedStation,
       onShareStation,
+      onStationSelect,
+      stations,
+      cheapestStationId,
+      focusNonce,
     }: {
       focusedStation?: Station | null;
       onShareStation?: (station: Station) => Promise<string>;
+      onStationSelect?: (station: Station) => void;
+      stations?: { station: Station }[];
+      cheapestStationId?: string | null;
+      focusNonce?: number;
     }) {
+      const firstStation = stations?.[0]?.station;
       return (
         <div
           data-testid="map"
           data-focused={focusedStation?.IDEESS ?? ''}
+          data-cheapest={cheapestStationId ?? ''}
+          data-focus-nonce={focusNonce ?? 0}
         >
           {focusedStation && onShareStation && (
             <button
@@ -59,6 +70,14 @@ vi.mock('next/dynamic', () => ({
               }}
             >
               Compartir estación desde el mapa
+            </button>
+          )}
+          {firstStation && onStationSelect && (
+            <button
+              type="button"
+              onClick={() => onStationSelect(firstStation)}
+            >
+              {`Seleccionar marcador ${firstStation.Rótulo}`}
             </button>
           )}
         </div>
@@ -1092,6 +1111,91 @@ describe('Home UX and reliability', () => {
     expect(screen.getByLabelText('Ordenar por')).toHaveValue('precio');
     expect(window.location.search).not.toContain('open=1');
     expect(window.location.search).not.toContain('sort=');
+  });
+
+  it('recalculates the cheapest station on fuel and open-filter changes', async () => {
+    const stations: Station[] = [
+      {
+        ...mockStations[0],
+        IDEESS: '001',
+        Rótulo: 'Barata en gasolina',
+        Horario: '',
+        'Precio Gasolina 95 E5': '1,20',
+        'Precio Gasoleo A': '1,50',
+      },
+      {
+        ...mockStations[1],
+        IDEESS: '002',
+        Rótulo: 'Barata en gasóleo',
+        Horario: '24h',
+        'Precio Gasolina 95 E5': '1,40',
+        'Precio Gasoleo A': '1,10',
+      },
+    ];
+    mockMinistryFetch(stations);
+    render(<Home />);
+    await selectAndalucia();
+    await waitForStationsLoaded();
+
+    const map = await screen.findByTestId('map');
+    expect(map).toHaveAttribute('data-cheapest', '001');
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('Selecciona tipo de combustible'),
+      'Precio Gasoleo A',
+    );
+    await waitFor(() =>
+      expect(map).toHaveAttribute('data-cheapest', '002'),
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Abiertas ahora' }));
+    await waitFor(() => expect(map).toHaveAttribute('data-cheapest', ''));
+  });
+
+  it('activates the list ticket on marker selection without map focus or scroll', async () => {
+    window.history.replaceState(null, '', '/?ccaa=01&q=estacion');
+    mockMinistryFetch();
+    render(<Home />);
+    await waitForStationsLoaded();
+
+    const map = await screen.findByTestId('map');
+    expect(map).toHaveAttribute('data-focused', '');
+
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollSpy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollSpy;
+    try {
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Seleccionar marcador Estación A',
+        }),
+      );
+
+      await waitFor(() =>
+        expect(map).toHaveAttribute('data-focused', '001'),
+      );
+      expect(map).toHaveAttribute('data-focus-nonce', '0');
+
+      const active = await screen.findByRole('button', {
+        name: /ver estación a en el mapa, estación activa/i,
+        hidden: true,
+      });
+      expect(active).toHaveAttribute('aria-current', 'true');
+      expect(
+        screen.getByRole('button', {
+          name: /ver estación b en el mapa/i,
+          hidden: true,
+        }),
+      ).not.toHaveAttribute('aria-current');
+      await waitFor(() =>
+        expect(window.location.search).toContain('station=001'),
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(scrollSpy).not.toHaveBeenCalled();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 
   it('shares the focused station as an absolute URL with view state and no coordinates', async () => {

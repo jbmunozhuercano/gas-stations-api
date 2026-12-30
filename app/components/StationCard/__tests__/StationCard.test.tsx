@@ -76,6 +76,31 @@ describe('StationCard', () => {
     render(<StationCard station={closedStation} />);
     expect(screen.getByText('Cerrada')).toBeDefined();
   });
+
+  it('shows the cheapest badge with a non-color star and text', () => {
+    render(<StationCard station={mockStation} isCheapest />);
+    const badge = screen.getByText('Más barata');
+    expect(badge).toBeInTheDocument();
+    expect(badge.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+  });
+
+  it('omits the cheapest badge by default', () => {
+    render(<StationCard station={mockStation} />);
+    expect(screen.queryByText('Más barata')).not.toBeInTheDocument();
+  });
+
+  it('shows cheapest and closed badges together', () => {
+    const closedStation: Station = {
+      ...mockStation,
+      Horario: 'L-V: 02:00-04:00',
+    };
+    render(<StationCard station={closedStation} isCheapest />);
+    expect(screen.getByText('Más barata')).toBeInTheDocument();
+    expect(screen.getByText('Cerrada')).toBeInTheDocument();
+  });
 });
 
 describe('StationCard schedule and Google Maps link', () => {

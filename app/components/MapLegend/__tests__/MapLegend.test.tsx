@@ -63,6 +63,20 @@ describe('MapLegend', () => {
       screen.getByText('Abierta · precio superior a la media'),
     ).toBeInTheDocument();
     expect(screen.getByText('Cerrada')).toBeInTheDocument();
+    expect(screen.getByText('Más barata')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+
+    const closedItem = screen.getByText('Cerrada').closest('li');
+    const closedGlyph = closedItem?.querySelector('[data-glyph="closed"]');
+    expect(closedGlyph).toBeTruthy();
+    expect(closedGlyph?.querySelector('svg')).toBeTruthy();
+
+    const cheapestItem = screen.getByText('Más barata').closest('li');
+    const cheapestGlyph = cheapestItem?.querySelector(
+      '[data-glyph="cheapest"]',
+    );
+    expect(cheapestGlyph).toBeTruthy();
+    expect(cheapestGlyph?.querySelector('svg')).toBeTruthy();
   });
 
   it('starts open on desktop and can be collapsed', () => {

@@ -37,6 +37,7 @@ import {
 } from './utils/shareState';
 import { shareOrCopyUrl, type ShareResult } from './utils/shareUrl';
 import { filterOpenStations } from './utils/stationSort';
+import { getCheapestStationId } from './utils/stationInsights';
 import {
   filterStationsBySearch,
   normalizeSearchText,
@@ -300,6 +301,16 @@ export default function Home(): JSX.Element {
     () => (openOnly ? filterOpenStations(stationViews, openById) : stationViews),
     [openOnly, stationViews, openById],
   );
+
+  const cheapestStationId = useMemo(
+    () => getCheapestStationId(displayViews),
+    [displayViews],
+  );
+
+  const handleMarkerSelect = useCallback((station: Station) => {
+    setSharedStationId(null);
+    setFocusedStation(station);
+  }, []);
 
   const handleStationClick = useCallback((station: Station) => {
     setSharedStationId(null);
@@ -827,6 +838,8 @@ export default function Home(): JSX.Element {
                 selectedFuelKey={selectedFuel}
                 focusedStation={focusedStation}
                 focusNonce={focusNonce}
+                cheapestStationId={cheapestStationId}
+                onStationSelect={handleMarkerSelect}
                 onToggleFavorite={handleToggleFavorite}
                 onShareStation={handleShareStation}
                 favoriteIds={favoriteIds}
@@ -880,6 +893,8 @@ export default function Home(): JSX.Element {
           resetKey={regionCode}
           favoriteIds={favoriteIds}
           openById={openById}
+          focusedStationId={focusedStation?.IDEESS ?? null}
+          cheapestStationId={cheapestStationId}
           sort={effectiveSort}
           hasLocation={hasActiveLocation}
         />

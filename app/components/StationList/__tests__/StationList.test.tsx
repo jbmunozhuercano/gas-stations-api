@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  within,
+} from '@testing-library/react';
 import { StationList } from '..';
 import type { Station } from '../../../types/station';
 import {
@@ -94,6 +100,8 @@ function renderList(overrides: {
   averagePrice?: number;
   sort?: 'precio' | 'distancia' | 'apertura';
   hasLocation?: boolean;
+  focusedStationId?: string | null;
+  cheapestStationId?: string | null;
 } = {}) {
   const {
     favorites = [],
@@ -385,6 +393,111 @@ describe('StationList long result limit', () => {
         hidden: true,
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('StationList active station and cheapest badge', () => {
+  it('marks only the active station ticket with aria-current and accessible label', () => {
+    renderList({ focusedStationId: '002' });
+
+    const active = screen.getByRole('button', {
+      name: /ver station b en el mapa, estación activa/i,
+      hidden: true,
+    });
+    expect(active).toHaveAttribute('aria-current', 'true');
+    expect(active).toHaveTextContent('Station B');
+    const activeButtons = screen
+      .getAllByRole('button', { hidden: true })
+      .filter((button) => button.getAttribute('aria-current') === 'true');
+    expect(activeButtons).toHaveLength(1);
+    const activeTicket = active.parentElement;
+    expect(activeTicket?.className).toContain('border-accent/70');
+    expect(activeTicket?.querySelector('[aria-hidden="true"]')).toBeTruthy();
+  });
+
+  it('does not mark any ticket when the active station is not visible', () => {
+    renderList({ focusedStationId: 'missing' });
+
+    expect(
+      screen
+        .getAllByRole('button', { hidden: true })
+        .filter((button) => button.hasAttribute('aria-current')),
+    ).toHaveLength(0);
+  });
+
+  it('shows the textual cheapest badge only on the cheapest ticket', () => {
+    renderList({ cheapestStationId: '002' });
+
+    const stationA = screen.getByRole('button', {
+      name: /ver station a en el mapa/i,
+      hidden: true,
+    });
+    const stationB = screen.getByRole('button', {
+      name: /ver station b en el mapa/i,
+      hidden: true,
+    });
+    const stationC = screen.getByRole('button', {
+      name: /ver station c en el mapa/i,
+      hidden: true,
+    });
+    expect(screen.getAllByText('Más barata')).toHaveLength(1);
+    expect(within(stationA).queryByText('Más barata')).not.toBeInTheDocument();
+    expect(within(stationB).getByText('Más barata')).toBeInTheDocument();
+    expect(
+      within(stationB).getByText('Más barata').querySelector('svg'),
+    ).toBeTruthy();
+    expect(within(stationC).queryByText('Más barata')).not.toBeInTheDocument();
+  });
+
+  it('combines active, cheapest and closed states without overlap', () => {
+    const closedAndCheapest = mockStations.map((station) =>
+      station.IDEESS === '002'
+        ? { ...station, Horario: 'L-V: 02:00-04:00' }
+        : station,
+    );
+    renderList({
+      stations: closedAndCheapest,
+      focusedStationId: '002',
+      cheapestStationId: '002',
+    });
+
+    const active = screen.getByRole('button', {
+      name: /ver station b en el mapa, estación activa/i,
+      hidden: true,
+    });
+    expect(active).toHaveAttribute('aria-current', 'true');
+    expect(within(active).getByText('Más barata')).toBeInTheDocument();
+    expect(within(active).getByText('Cerrada')).toBeInTheDocument();
+  });
+
+  it('does not mark a focused favourite when favorites-only view hides it', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('min-width: 1024px'),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    renderList({
+      searchTerm: '',
+      favorites: ['001'],
+      focusedStationId: '002',
+    });
+
+    const items = screen.getAllByRole('button', {
+      name: /ver .* en el mapa/i,
+      hidden: true,
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent('Station A');
+    expect(within(items[0]).queryByText('Station B')).not.toBeInTheDocument();
+    expect(items[0]).not.toHaveAttribute('aria-current');
   });
 });
 

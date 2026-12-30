@@ -49,9 +49,67 @@ const VIEWPORT_MARGIN_DEGREES = 0.02;
 const MOBILE_POPUP_PADDING: [number, number] = [16, 16];
 const DESKTOP_POPUP_PADDING: [number, number] = [24, 100];
 
-function createMarkerIcon(color: MarkerColor, focused = false): L.Icon {
+const MARKER_COLORS: Record<MarkerColor, { fill: string; stroke: string }> = {
+  green: { fill: '#15803d', stroke: '#14532d' },
+  yellow: { fill: '#b45309', stroke: '#78350f' },
+  red: { fill: '#b91c1c', stroke: '#7f1d1d' },
+  grey: { fill: '#788591', stroke: '#47515a' },
+};
+
+export interface MarkerIconOptions {
+  focused?: boolean;
+  cheapest?: boolean;
+  closed?: boolean;
+}
+
+const STAR_BADGE =
+  '<circle cx="20" cy="5.5" r="4.5" fill="#101815" stroke="#ffffff" stroke-width="1"/>' +
+  '<path fill="#ffffff" d="m20 3.1.75 1.55 1.7.25-1.23 1.2.29 1.7L20 7l-1.51.8.29-1.7-1.23-1.2 1.7-.25z"/>';
+const CLOSED_GLYPH =
+  '<path d="M10.1 9.1 14.9 13.9M14.9 9.1 10.1 13.9" fill="none" stroke="#47515a" stroke-width="1.7" stroke-linecap="round"/>';
+
+function createMarkerSvg(
+  color: MarkerColor,
+  { cheapest = false, closed = false }: MarkerIconOptions,
+): string {
+  const { fill, stroke } = MARKER_COLORS[color];
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="41" viewBox="0 0 25 41">` +
+    `<path fill="${fill}" stroke="${stroke}" stroke-width="1.5" d="M12.5 2C7.25 2 3 6.25 3 11.5c0 8 9.5 27.5 9.5 27.5s9.5-19.5 9.5-27.5C22 6.25 17.75 2 12.5 2z"/>` +
+    `<circle cx="12.5" cy="11.5" r="4" fill="#ffffff"/>` +
+    (closed ? CLOSED_GLYPH : '') +
+    (cheapest ? STAR_BADGE : '') +
+    `</svg>`
+  );
+}
+
+const markerIconCache = new Map<string, L.Icon>();
+
+function normalizeMarkerIconOptions(
+  focusedOrOptions: boolean | MarkerIconOptions,
+): Required<MarkerIconOptions> {
+  if (typeof focusedOrOptions === 'boolean') {
+    return {
+      focused: focusedOrOptions,
+      cheapest: false,
+      closed: false,
+    };
+  }
+  return {
+    focused: focusedOrOptions.focused ?? false,
+    cheapest: focusedOrOptions.cheapest ?? false,
+    closed: focusedOrOptions.closed ?? false,
+  };
+}
+
+function createMarkerIcon(
+  color: MarkerColor,
+  options: Required<MarkerIconOptions>,
+): L.Icon {
+  const { focused, cheapest, closed } = options;
+  const svg = createMarkerSvg(color, { cheapest, closed });
   return new L.Icon({
-    iconUrl: `/leaflet/marker-${color}.svg`,
+    iconUrl: `data:image/svg+xml,${encodeURIComponent(svg)}`,
     shadowUrl: SHADOW_URL,
     iconSize: ICON_SIZE,
     iconAnchor: ICON_ANCHOR,
@@ -61,25 +119,30 @@ function createMarkerIcon(color: MarkerColor, focused = false): L.Icon {
   });
 }
 
-const MARKER_ICONS: Record<MarkerColor, L.Icon> = {
-  green: createMarkerIcon('green'),
-  yellow: createMarkerIcon('yellow'),
-  red: createMarkerIcon('red'),
-  grey: createMarkerIcon('grey'),
-};
-
-const FOCUSED_MARKER_ICONS: Record<MarkerColor, L.Icon> = {
-  green: createMarkerIcon('green', true),
-  yellow: createMarkerIcon('yellow', true),
-  red: createMarkerIcon('red', true),
-  grey: createMarkerIcon('grey', true),
-};
-
 export function getMarkerIcon(
   color: MarkerColor,
-  focused = false,
+  focusedOrOptions: boolean | MarkerIconOptions = false,
 ): L.Icon {
-  return (focused ? FOCUSED_MARKER_ICONS : MARKER_ICONS)[color];
+  const options = normalizeMarkerIconOptions(focusedOrOptions);
+  const cacheKey = `${color}:${Number(options.focused)}:${Number(options.cheapest)}:${Number(options.closed)}`;
+  const cached = markerIconCache.get(cacheKey);
+  if (cached) return cached;
+
+  const icon = createMarkerIcon(color, options);
+  markerIconCache.set(cacheKey, icon);
+  return icon;
+}
+
+export function getMarkerAccessibleLabel(
+  stationLabel: string,
+  isOpen: boolean | null,
+  isCheapest: boolean,
+): string {
+  const parts = [stationLabel];
+  if (isOpen === true) parts.push('Abierta');
+  if (isOpen === false) parts.push('Cerrada');
+  if (isCheapest) parts.push('Más barata');
+  return parts.join(' · ');
 }
 
 const clusterIconCache = new Map<string, L.DivIcon>();
@@ -112,6 +175,8 @@ interface GasStationsMapProps {
   selectedFuelKey: keyof Station;
   focusedStation: Station | null;
   focusNonce: number;
+  cheapestStationId?: string | null;
+  onStationSelect?: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
   onShareStation?: (station: Station) => Promise<ShareResult>;
   favoriteIds?: ReadonlySet<string>;
@@ -124,12 +189,14 @@ interface StationMarkerProps {
   lon: number;
   icon: L.Icon;
   isFocused: boolean;
+  isCheapest: boolean;
   isOpen: boolean | null;
   isFavorite: boolean;
   showDistance: boolean;
   highlightFuelKey: keyof Station;
   averagePrice: number;
   popupPadding: [number, number];
+  onStationSelect?: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
   onShare?: (station: Station) => Promise<ShareResult>;
   registerMarker: (ideess: string, marker: L.Marker | null) => void;
@@ -141,27 +208,49 @@ const StationMarker = memo(function StationMarker({
   lon,
   icon,
   isFocused,
+  isCheapest,
   isOpen,
   isFavorite,
   showDistance,
   highlightFuelKey,
   averagePrice,
   popupPadding,
+  onStationSelect,
   onToggleFavorite,
   onShare,
   registerMarker,
 }: StationMarkerProps) {
   const position = useMemo<[number, number]>(() => [lat, lon], [lat, lon]);
-  const label = `${station.Rótulo} - ${station.Municipio}`;
+  const label = getMarkerAccessibleLabel(
+    `${station.Rótulo} - ${station.Municipio}`,
+    isOpen,
+    isCheapest,
+  );
   const [popupOpen, setPopupOpen] = useState(false);
   const popupRef = useRef<L.Popup | null>(null);
+  const selectionNotifiedRef = useRef(false);
 
   const eventHandlers = useMemo(
     () => ({
-      popupopen: () => setPopupOpen(true),
-      popupclose: () => setPopupOpen(false),
+      popupopen: () => {
+        setPopupOpen(true);
+        if (!selectionNotifiedRef.current) {
+          selectionNotifiedRef.current = true;
+          onStationSelect?.(station);
+        }
+      },
+      popupclose: () => {
+        selectionNotifiedRef.current = false;
+        setPopupOpen(false);
+      },
+      click: () => {
+        if (!selectionNotifiedRef.current) {
+          selectionNotifiedRef.current = true;
+          onStationSelect?.(station);
+        }
+      },
     }),
-    [],
+    [onStationSelect, station],
   );
 
   useEffect(() => {
@@ -193,6 +282,7 @@ const StationMarker = memo(function StationMarker({
             showDistance={showDistance}
             isFavorite={isFavorite}
             isOpen={isOpen}
+            isCheapest={isCheapest}
             highlightFuelKey={highlightFuelKey}
             averagePrice={averagePrice}
             onToggleFavorite={onToggleFavorite}
@@ -388,6 +478,8 @@ const GasStationsMap = memo(function GasStationsMap({
   selectedFuelKey,
   focusedStation,
   focusNonce,
+  cheapestStationId,
+  onStationSelect,
   onToggleFavorite,
   onShareStation,
   favoriteIds,
@@ -517,9 +609,14 @@ const GasStationsMap = memo(function GasStationsMap({
         const isFavorite = favoriteIds
           ? favoriteIds.has(view.station.IDEESS)
           : Boolean((view as LegacyStationView).isFavorite);
+        const isCheapest = cheapestStationId === view.station.IDEESS;
         const icon = getMarkerIcon(
           getMarkerColor(isOpen, view.priceValue, averagePrice),
-          isFocused,
+          {
+            focused: isFocused,
+            cheapest: isCheapest,
+            closed: isOpen === false,
+          },
         );
 
         return (
@@ -530,6 +627,7 @@ const GasStationsMap = memo(function GasStationsMap({
             lon={view.lon}
             icon={icon}
             isFocused={isFocused}
+            isCheapest={isCheapest}
             isOpen={isOpen}
             isFavorite={isFavorite}
             showDistance={showDistance}
@@ -538,6 +636,7 @@ const GasStationsMap = memo(function GasStationsMap({
             popupPadding={
               isDesktop ? DESKTOP_POPUP_PADDING : MOBILE_POPUP_PADDING
             }
+            onStationSelect={onStationSelect}
             onToggleFavorite={onToggleFavorite}
             onShare={onShareStation}
             registerMarker={registerMarker}

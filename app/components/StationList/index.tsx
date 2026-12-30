@@ -26,6 +26,8 @@ interface StationListProps {
   resetKey?: string;
   favoriteIds?: ReadonlySet<string>;
   openById?: ReadonlyMap<string, boolean | null>;
+  focusedStationId?: string | null;
+  cheapestStationId?: string | null;
   sort?: StationSort;
   hasLocation?: boolean;
 }
@@ -40,6 +42,8 @@ interface StationListItemProps {
   averagePrice: number;
   isOpen: boolean | null;
   isFavorite: boolean;
+  isFocused: boolean;
+  isCheapest: boolean;
   onStationClick: (station: Station) => void;
   onToggleFavorite: (ideess: string) => void;
 }
@@ -51,6 +55,8 @@ const StationListItem = memo(function StationListItem({
   averagePrice,
   isOpen,
   isFavorite,
+  isFocused,
+  isCheapest,
   onStationClick,
   onToggleFavorite,
 }: StationListItemProps): JSX.Element {
@@ -67,7 +73,19 @@ const StationListItem = memo(function StationListItem({
   }, [onToggleFavorite, station.IDEESS]);
 
   return (
-    <div className="flex shrink-0 items-stretch gap-2.5 rounded-card border border-line bg-surface p-3 transition-colors [contain-intrinsic-size:auto_62px] [content-visibility:auto] hover:border-line-strong hover:bg-surface-subtle motion-safe:animate-[item-in_0.2s_ease-out_both]">
+    <div
+      className={`relative flex shrink-0 items-stretch gap-2.5 rounded-card border p-3 transition-colors [contain-intrinsic-size:auto_62px] [content-visibility:auto] motion-safe:animate-[item-in_0.2s_ease-out_both] ${
+        isFocused
+          ? 'border-accent/70 bg-accent-soft/40 shadow-card hover:border-accent hover:bg-accent-soft/50'
+          : 'border-line bg-surface hover:border-line-strong hover:bg-surface-subtle'
+      }`}
+    >
+      {isFocused && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-2 left-1.5 w-1 rounded-full bg-accent"
+        />
+      )}
       <button
         className={`grid h-8 w-8 shrink-0 place-items-center self-center rounded-control border transition-colors ${
           isFavorite
@@ -98,17 +116,41 @@ const StationListItem = memo(function StationListItem({
         type="button"
         className="flex min-w-0 flex-1 items-center gap-3 border-0 bg-transparent p-0 text-left text-ink focus-visible:outline-offset-2"
         onClick={handleStationClick}
-        aria-label={`Ver ${station.Rótulo} en el mapa`}
+        aria-current={isFocused ? 'true' : undefined}
+        aria-label={
+          isFocused
+            ? `Ver ${station.Rótulo} en el mapa, estación activa`
+            : `Ver ${station.Rótulo} en el mapa`
+        }
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold leading-snug text-ink">
             {station.Rótulo}
-            {isOpen === false && (
-              <span className="ml-1.5 inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 align-middle text-[0.65rem] font-medium text-signal-red">
-                Cerrada
-              </span>
-            )}
           </span>
+          {(isCheapest || isOpen === false) && (
+            <span className="mt-1 flex flex-wrap items-center gap-1">
+              {isCheapest && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent">
+                  <svg
+                    width="9"
+                    height="9"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="m12 2.5 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17l-5.7 3.06 1.09-6.35-4.62-4.5 6.38-.93z" />
+                  </svg>
+                  Más barata
+                </span>
+              )}
+              {isOpen === false && (
+                <span className="inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 text-[0.62rem] font-medium text-signal-red">
+                  Cerrada
+                </span>
+              )}
+            </span>
+          )}
           <span className="mt-0.5 block truncate font-mono text-[0.68rem] leading-4 text-ink-muted">
             {splitSchedule(station.Horario).join(' ')}
           </span>
@@ -189,6 +231,8 @@ export const StationList = memo(function StationList({
   resetKey,
   favoriteIds,
   openById,
+  focusedStationId,
+  cheapestStationId,
   sort = 'precio',
   hasLocation,
 }: StationListProps): JSX.Element {
@@ -381,6 +425,8 @@ export const StationList = memo(function StationList({
                   : ((view as LegacyStationView).isOpen ?? null)
               }
               isFavorite={isFavoriteView(view)}
+              isFocused={focusedStationId === view.station.IDEESS}
+              isCheapest={cheapestStationId === view.station.IDEESS}
               onStationClick={onStationClick}
               onToggleFavorite={onToggleFavorite}
             />
