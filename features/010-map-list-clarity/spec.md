@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto — pendiente de implementar. Depende de `006-visual-polish-map-list` (halo de foco, clusters, leyenda), `007-persistent-cache-render` (`openById`, vistas estables) y `009-lazy-map-popups` (popup bajo demanda) si se implementa antes. Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado en la rama `feat/004-tailwind-redesign`. Depende de `006-visual-polish-map-list` (halo de foco, clusters, leyenda), `007-persistent-cache-render` (`openById`, vistas estables) y `009-lazy-map-popups` (popup bajo demanda). Versión objetivo: siguiente minor posterior a `3.0.0`.
 
 ## Goal
 
@@ -72,4 +72,13 @@ Reforzar la conexión visual entre la lista y el mapa y eliminar la dependencia 
 
 ## Verificación
 
-- Pendiente de implementación. Se completará con tests unitarios de cálculo de más barata y caché de iconos, tests de `StationList`/`StationCard`/`MapLegend`/`GasStationsMap`, y verificación visual en `agent-browser` en escritorio y móvil.
+- Implementación en `feat/004-tailwind-redesign`: `app/utils/stationInsights.ts` calcula `getCheapestStationId` con precios finitos/positivos, mínimo dos estaciones y desempate por `IDEESS`; `page.tsx` lo deriva de las vistas efectivas y lo propaga a lista/mapa/popup. `StationList` marca el ticket activo con barra/borde/fondo de acento y `aria-current="true"`, y muestra la insignia textual `Más barata`; `StationCard` muestra la misma insignia junto a `Cerrada`; `MapLegend` añade `Más barata` y glifos no cromáticos para cerrada/más barata; `GasStationsMap` cachea iconos SVG por color/foco/más barata/cerrada, compone títulos accesibles con estado y `Más barata`, y notifica la selección una vez por apertura de popup mediante `onStationSelect`.
+- Sincronización: al seleccionar un marcador, `handleMarkerSelect` actualiza `focusedStation` y limpia `sharedStationId` sin incrementar `focusNonce` ni hacer scroll; el ticket correspondiente se activa si está visible y ningún otro ticket se marca cuando queda oculto por filtros/favoritos/límite.
+- Tests: `npm test -- --run` → 35 archivos / 285 tests OK. Se ampliaron tests de `stationInsights`, `GasStationsMap` (iconos/caché/títulos), `GasStationsMapPopupLifecycle` (selección única y badges), `StationList` (activo/insignia/convivencia), `StationCard`, `MapLegend` y `page` (recalculo de más barata por combustible/filtro abiertas y selección de marcador sin foco/scroll extra).
+- Estática: `npm run lint` → 0 errores (1 warning preexistente en `coverage/block-navigation.js`); `npm run build` → compilación, TypeScript y generación estática correctas.
+- Navegador con `agent-browser` (`1440×1000` y `390×844`, API del ministerio interceptada con 3 estaciones de Madrid y `?ccaa=13&q=madrid`):
+  - Escritorio: la estación cerrada y más barata (`Atocha Cerrada`) muestra pin gris con `×` y estrella, título/alt `· Cerrada · Más barata`, insignia `Más barata` en lista y popup; la lista ordena por precio y el popup muestra la tarjeta.
+  - Selección de marcador: clic en el pin activa el ticket (`aria-current="true"`, `estación activa`), actualiza `station=1002` en la URL y mantiene `scrollY` en 0; el popup muestra `Más barata` y `Cerrada`.
+  - Cambio de combustible a Gasóleo A: la más barata pasa a `Aviation Barata` (pin verde con estrella y sin `×`, insignia en su ticket); `Atocha Cerrada` conserva `×`/`Cerrada` pero pierde la estrella y el ticket activo anterior sigue activo. El cambio de filtro se cubrió en tests de página.
+  - Leyenda: cinco entradas (`Abierta` ×3, `Cerrada` con `×`, `Más barata` con estrella); en móvil colapsa, se expande sin solaparse con zoom, atribución, lista ni barra fija; sin overflow horizontal.
+  - Consola sin errores de aplicación (solo logs informativos de Next/React DevTools/HMR).

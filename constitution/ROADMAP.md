@@ -14,7 +14,8 @@ Stable production SPA with:
 - Lazy-loaded Leaflet map (`ssr: false`, mounted only after community selection) with shared idempotent loader and intent-based preload, local marker assets, OpenStreetMap attribution, accessible marker titles
 - Viewport-based marker rendering, `fitBounds` framing, focused-marker halo and focus/popup handling
 - On-demand popup card rendering: only the open Leaflet popup mounts `StationCard`, refreshing geometry after the deferred mount and retrying focused-marker opening until the marker is available at focus zoom
-- Accessible map color legend (collapsible on mobile), circular clusters with `99+` label, and protagonist fuel price with average delta and estimated 50 L tank savings in popup
+- Accessible map legend (collapsible on mobile) with four semantic colors plus closed `×` and cheapest-star symbols, circular clusters with `99+` label, and protagonist fuel price with average delta and estimated 50 L tank savings in popup
+- Active station ticket synced between map and list, deterministic cheapest-station badge/text in list and popup, and non-color marker cues for closed and cheapest stations
 - Map error boundary with retry fallback that keeps the station list usable
 - Share station from the map popup via Web Share API with clipboard fallback and accessible confirmation
 - Polite screen-reader announcements for filter, search, location, fuel, open-filter and order changes
@@ -25,7 +26,7 @@ Stable production SPA with:
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`
 - Responsive layout (mobile, tablet, desktop)
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (267 tests) with coverage tooling
+- Vitest + React Testing Library suite (285 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -38,10 +39,9 @@ Delivered SDD features:
 - `007-persistent-cache-render` — implemented on `feat/004-tailwind-redesign`
 - `008-share-open-savings` — implemented on `feat/004-tailwind-redesign`
 - `009-lazy-map-popups` — implemented on `feat/004-tailwind-redesign`
+- `010-map-list-clarity` — implemented on `feat/004-tailwind-redesign`
 
-Planned SDD features (specs ready, not implemented):
-
-- `010-map-list-clarity` — active list ticket, cheapest-station badge and non-color marker cues
+No pending SDD features are currently specified.
 
 ## Phase 1: Quality & Reliability
 
@@ -90,6 +90,12 @@ Planned SDD features (specs ready, not implemented):
 ## Follow-ups (from 009)
 
 - [ ] Revisar el recorte vertical del popup en móvil cuando la tarjeta supera la altura del mapa (preexistente, detectado en la verificación de 009)
+
+## Follow-ups (from 010)
+
+- [ ] Validar la simbología de cerrada/más barata con usuarios con daltonismo o baja visión
+- [ ] Evaluar si la insignia `Más barata` debe aparecer también en el título de la pestaña o en un resumen de resultados
+- [ ] Revisar la altura de la quinta fila de la leyenda en pantallas móviles pequeñas
 
 ## Follow-ups (from 003)
 

@@ -97,6 +97,8 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 - Desktop: absolutely positioned overlay on the map's right edge (`lg:right-4`, `lg:top-[calc(var(--nav-h)+1.5rem)]`), `348px` wide, surface/95 blur, panel radius, border and `shadow-pop`; internal scroll with hidden scrollbar.
 - List header: station count, selected fuel ordering label and average price; when location filtering is active, shows a compact accent-soft badge `A 3 km de tu ubicación` without repeating count/media in a second live region.
 - Ticket: white card, hairline border, `rounded-card`, hover border/surface change; favourite heart button on the left; station name and schedule; right-aligned mono price and delta (`−` green / `+` red) or muted `N/D`.
+- Active ticket: the station synced from the list or map gets an accent left bar, accent border and `accent-soft` surface, `aria-current="true"` and an accessible-name suffix (`estación activa`). If the active station is hidden by filters or the initial 50-item limit, no other ticket is marked. Selecting from the map updates the ticket without scrolling the list; selecting from the list keeps the existing focus and scroll flow.
+- Cheapest ticket: when at least two valid prices are visible, the cheapest station gets an accent-soft textual badge with a star icon and `Más barata`; it can sit beside the `Cerrada` badge. The badge recalculates with fuel, search, location, open-only filter, or community changes.
 - Search/location results are sorted by favourites first, then by the selected mode: price ascending, distance ascending (only with active coordinates), or open/unknown/closed status with price as tiebreaker. Ties resolve deterministically by `IDEESS`. Initial list limit is 50 with a full-width `Ver más` button.
 - The list header reflects the effective order (`Gasolina 95 E5`, `Distancia` or `Abiertas primero`). With the `Abiertas ahora` filter active, closed and unknown stations are removed from the list and map; an open-only empty state offers `Quitar filtro` without clearing community or search.
 - When no search or location filter is active, the desktop panel shows favourites only (or stays hidden when empty).
@@ -113,24 +115,26 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 - `MapLegend` sits over the bottom-left of the map (`z-[1005]`) using a `flex flex-col-reverse` stack: the toggle stays anchored at the map corner and the panel opens above it.
 - Toggle: pill button with border, surface/95 blur, `shadow-float`, `aria-expanded` and `aria-controls="map-legend-panel"`.
 - Open by default on desktop (`matchMedia('(min-width: 1024px)')`) and closed on mobile; reacts to media-query changes.
-- Panel: four entries with colored dots (`signal-green`, `signal-yellow`, `signal-red`, `signal-grey`) and full text labels:
+- Panel: five entries with the four semantic color dots (`signal-green`, `signal-yellow`, `signal-red`, `signal-grey`) plus the non-color glyphs, with full text labels:
   - `Abierta · precio inferior a la media`
   - `Abierta · precio igual a la media`
   - `Abierta · precio superior a la media`
-  - `Cerrada`
+  - `Cerrada` with the `×` glyph used on closed markers
+  - `Más barata` with the star used on the cheapest-station marker badge
 - Geometry keeps the legend clear of zoom controls (top-left), OpenStreetMap attribution (bottom-right), desktop list panel (right) and mobile fixed filter bar (bottom).
 
 ### Map Markers, Focus Halo & Clusters
 
-- Markers use local SVGs colored by `getMarkerColor`: green below average, yellow equal, red above, grey closed.
-- The selected station marker renders with a cached focused icon and class `station-marker-focused`, plus a higher Leaflet `zIndexOffset`.
+- Markers use local SVGs colored by `getMarkerColor`: green below average, yellow equal, red above, grey closed. Closed markers also render a white-circle `×` glyph inside the pin; the cheapest station renders a star badge at the pin's top-right. Both cues coexist with the semantic color and with each other.
+- Marker icons are cached by color/focus/cheapest/closed combination and keep the `25×41` size, anchors and shadow. Their accessible `title`/`alt` includes `· Abierta`/`· Cerrada` when known and `· Más barata` when applicable.
+- The selected station marker renders with a cached focused icon and class `station-marker-focused`, plus a higher Leaflet `zIndexOffset`. Focus, cheapest and closed states can combine without replacing the halo or star.
 - Halo styling is scoped to `.leaflet-marker-icon.station-marker-focused` (never the shadow): white inner drop shadow plus an accent outer glow. The `marker-focus` pulse animates the glow for 1.8s; `prefers-reduced-motion: reduce` disables the animation while retaining the static glow.
 - Clusters are true circles: `aspect-ratio: 1`, equal icon size/anchor and flex-centered mono label. Labels use `99+` above 99; diameter grows with label length (`34px`, `40px`, `46px`). Icons are cached by label/size, hover scales `1.06`, and clicking keeps `fitBounds` with `maxZoom: 16`.
 
 ### Map Popup & Protagonist Price
 
 - Popup: white rounded card, hairline border, `shadow-pop`, 290px wrapper / 256px content; close button is a 24px circular surface button overlapping the top-right corner.
-- Popup renders `StationCard`: station name as heading, optional closed badge, a 32px `Compartir` button with the station name in its accessible label, favourite button and `Google Maps` action. Share feedback appears in a `role="status"` / `aria-live="polite"` line (`Enlace compartido`, `Enlace copiado` or an accessible error) without moving focus or shifting layout.
+- Popup renders `StationCard`: station name as heading, optional `Más barata` and `Cerrada` badges, a 32px `Compartir` button with the station name in its accessible label, favourite button and `Google Maps` action. Opening a marker popup also activates its ticket in the list. Share feedback appears in a `role="status"` / `aria-live="polite"` line (`Enlace compartido`, `Enlace copiado` or an accessible error) without moving focus or shifting layout.
 - Protagonist block: selected fuel label over a large mono price (`1.5rem`, tabular figures) or `N/D`, with an optional delta versus the average using `−` green / `+` red and a tooltip showing the average value. When valid, a secondary line translates that delta into an estimated 50 L tank difference (`≈ X,XX € menos/más en 50 L`) in the same semantic color with explicit wording. The protagonist fuel is omitted from the detail grid to avoid duplication.
 - Detail grid: municipality, postal code, opening hours, remaining fuels and optional distance, with hairline row dividers and right-aligned tabular values.
 - Popup content is mounted only while its Leaflet popup is open; opening refreshes Leaflet geometry after the deferred card mounts, keeping the responsive `autoPanPaddingTopLeft` behavior and avoiding an empty popup.
@@ -169,7 +173,7 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 
 - Focus: global `:focus-visible` outline is 2px solid accent with 2px offset; overlay controls use `focus-visible:outline-offset-2`.
 - Contrast: ink/ink-soft on surface and accent on soft fills meet readable contrast; signal colors pair with text labels/deltas.
-- Semantics: native buttons/selects/inputs with Spanish labels, `aria-busy`, `role="status"`, `role="alert"`, `aria-expanded`/`aria-controls` for the legend, accessible marker titles and popup heading. The open-only filter is a native checkbox with a visible label, and filter/sort/share feedback is announced without duplicating the loading status.
+- Semantics: native buttons/selects/inputs with Spanish labels, `aria-busy`, `role="status"`, `role="alert"`, `aria-expanded`/`aria-controls` for the legend, `aria-current="true"` for the active station ticket, accessible marker titles and popup heading. The open-only filter is a native checkbox with a visible label, and filter/sort/share feedback is announced without duplicating the loading status. Non-color cues (glyph, star, text badges and left bar) carry the same meaning without relying on color alone.
 - Reduced motion: respected globally and on the marker halo.
 - Touch targets: primary controls and list ticket actions provide at least ~32–40px targets with spacing.
 

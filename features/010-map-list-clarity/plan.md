@@ -2,7 +2,7 @@
 
 ## Estado
 
-Propuesto en la rama `feat/004-tailwind-redesign` (pendiente de implementar). Detalle de requisitos en `spec.md`. Depende de `006` y `007`; si `009-lazy-map-popups` se implementa antes, el estado de apertura del popup convive con la selección de estación.
+Implementado en la rama `feat/004-tailwind-redesign`. Detalle de requisitos en `spec.md`. Depende de `006` y `007`; el estado de apertura del popup de `009-lazy-map-popups` convive con la selección de estación.
 
 ## Dependencia
 
