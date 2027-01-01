@@ -27,6 +27,7 @@ Hacer que el popup de `StationCard` quepa y sea legible en la vista móvil del m
 
 - Por debajo de `lg` (`1024px`), el wrapper del popup SHALL tener `width: min(340px, calc(100vw - 24px))` y el contenido `width: auto` con margen `12px`.
 - El contenido del popup SHALL limitar su altura máxima para no superar el mapa (`clamp(220px, calc(54svh - 72px), 430px)`) y permitir scroll vertical interno solo si es necesario.
+- En dispositivos táctiles (`pointer: coarse`) la barra de scroll nativa SHALL ocultarse para no tapar valores; en puntero fino SHALL reservarse un gutter estable.
 - El botón de cierre SHALL permanecer visible y fuera del área desplazable.
 - En escritorio (`>= lg`) SHALL mantenerse el tamaño y espaciado actuales (`290px` / `256px`, margen `16px`).
 

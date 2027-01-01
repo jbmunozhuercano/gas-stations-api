@@ -211,6 +211,24 @@ body .leaflet-popup-content p {
   }
 }
 
+@media (max-width: 1023px) and (pointer: fine) {
+  body .leaflet-popup-content {
+    scrollbar-gutter: stable;
+    padding-right: 4px;
+  }
+}
+
+@media (max-width: 1023px) and (pointer: coarse) {
+  body .leaflet-popup-content {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  body .leaflet-popup-content::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 body .leaflet-popup-tip {
   background: var(--color-surface);
   box-shadow: 0 3px 6px rgb(16 24 21 / 0.06);
