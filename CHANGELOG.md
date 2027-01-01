@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.0](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v3.1.2...gas-stations-api-v3.2.0) (2027-01-01)
+
+
+### Features
+
+* **theme:** add selectable dark mode ([e07b453](https://github.com/jbmunozhuercano/gas-stations-api/commit/e07b4530d4457d9eb95d5b375afce007af01b8df))
+* **theme:** add selectable dark mode ([7ebf139](https://github.com/jbmunozhuercano/gas-stations-api/commit/7ebf13997cf6a7362d878c69df8d58506f5caa94))
+
 ## [3.1.2](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v3.1.1...gas-stations-api-v3.1.2) (2027-01-01)
 
 
