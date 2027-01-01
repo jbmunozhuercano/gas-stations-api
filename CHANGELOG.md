@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.1.1](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v3.1.0...gas-stations-api-v3.1.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **map:** compact mobile station popup ([7047be1](https://github.com/jbmunozhuercano/gas-stations-api/commit/7047be1109275516b07f9427a671746659a233c0))
+* **map:** compact mobile station popup ([fe5e41b](https://github.com/jbmunozhuercano/gas-stations-api/commit/fe5e41b43b8d24e74f86dc067ba3f4256b122bb3))
+
+
+### Documentation
+
+* **sdd:** add mobile popup feature spec ([a0a3fc1](https://github.com/jbmunozhuercano/gas-stations-api/commit/a0a3fc1e1b442cb3263cc4b15693883159706272))
+
 ## [3.1.0](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v3.0.0...gas-stations-api-v3.1.0) (2026-12-30)
 
 
