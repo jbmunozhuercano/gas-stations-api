@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.2](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v3.1.1...gas-stations-api-v3.1.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **map:** prevent mobile popup scrollbar overlap ([9fb3886](https://github.com/jbmunozhuercano/gas-stations-api/commit/9fb3886ed6b6a23b32ccf1e59d2f3e40e7f886bf))
+* **map:** prevent mobile popup scrollbar overlap ([8c055d6](https://github.com/jbmunozhuercano/gas-stations-api/commit/8c055d6c359bc760394523061fb4b8c38d6b335b))
+
 ## [3.1.1](https://github.com/jbmunozhuercano/gas-stations-api/compare/gas-stations-api-v3.1.0...gas-stations-api-v3.1.1) (2027-01-01)
 
 
