@@ -26,7 +26,7 @@ Stable production SPA with:
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`, with secondary filters in a collapsible panel and the `Filtros` toggle on the bottom row
 - Responsive layout (mobile, tablet, desktop) with balanced desktop filter-grid columns and a single-row bar from `xl`
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (289 tests) with coverage tooling
+- Vitest + React Testing Library suite (290 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -44,6 +44,7 @@ Delivered SDD features:
 Pending SDD features:
 
 - `011-route-planning` — specified, pending implementation (target v3.2.0)
+- `012-mobile-popup-card` — implemented on `feat/012-mobile-popup-card`, pending merge
 
 ## Phase 1: Quality & Reliability
 
@@ -91,7 +92,7 @@ Pending SDD features:
 
 ## Follow-ups (from 009)
 
-- [ ] Revisar el recorte vertical del popup en móvil cuando la tarjeta supera la altura del mapa (preexistente, detectado en la verificación de 009)
+- [x] Revisar el recorte vertical del popup en móvil cuando la tarjeta supera la altura del mapa (resuelto por `012-mobile-popup-card`, verificado a `390×844` y `390×667`)
 
 ## Follow-ups (from 010)
 

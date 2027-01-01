@@ -136,10 +136,12 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 
 - Popup: white rounded card, hairline border, `shadow-pop`, 290px wrapper / 256px content; close button is a 24px circular surface button overlapping the top-right corner.
 - Popup renders `StationCard`: station name as heading, optional `Más barata` and `Cerrada` badges, a 32px `Compartir` button with the station name in its accessible label, favourite button and `Google Maps` action. Opening a marker popup also activates its ticket in the list. Share feedback appears in a `role="status"` / `aria-live="polite"` line (`Enlace compartido`, `Enlace copiado` or an accessible error) without moving focus or shifting layout.
+- Mobile/tablet (`< lg`): wrapper width is `min(320px, calc(100vw - 64px))`, content width is automatic with a `12px` margin, and content height is capped to `clamp(220px, calc(54svh - 72px), 430px)` with internal vertical scroll as a fallback for long schedules. The `48px` left auto-pan padding keeps the popup clear of Leaflet zoom controls. The decorative `Estación de servicio` eyebrow is hidden and paddings/row heights are compacted; all fuel prices, hours, municipality, postal code and actions remain available.
+- Leaflet's `.leaflet-popup-content p` margin (`1.3em`) is reset to `0`; popup spacing is owned by Tailwind padding utilities so paragraph margins cannot inflate or clip the card.
 - Protagonist block: selected fuel label over a large mono price (`1.5rem`, tabular figures) or `N/D`, with an optional delta versus the average using `−` green / `+` red and a tooltip showing the average value. When valid, a secondary line translates that delta into an estimated 50 L tank difference (`≈ X,XX € menos/más en 50 L`) in the same semantic color with explicit wording. The protagonist fuel is omitted from the detail grid to avoid duplication.
-- Detail grid: municipality, postal code, opening hours, remaining fuels and optional distance, with hairline row dividers and right-aligned tabular values.
-- Popup content is mounted only while its Leaflet popup is open; opening refreshes Leaflet geometry after the deferred card mounts, keeping the responsive `autoPanPaddingTopLeft` behavior and avoiding an empty popup.
-- Responsive `autoPanPaddingTopLeft` keeps popups below the desktop filter bar and clear of mobile edges.
+- Detail grid: municipality with postal code (`Municipio · C.P.`), opening hours (wrapping across lines when needed), remaining fuels and optional distance, with right-aligned tabular values. Each row is a single full-width grid wrapper with the bottom hairline on the wrapper so a multi-line value keeps the divider continuous and aligned across both columns.
+- Popup content is mounted only while its Leaflet popup is open; opening refreshes Leaflet geometry after the deferred card mounts, keeping the responsive `autoPanPadding` behavior and avoiding an empty popup.
+- Responsive `autoPanPaddingTopLeft` keeps popups below the desktop filter bar and clear of mobile edges and zoom controls.
 
 ### Loading, Empty & Error States
 
@@ -187,5 +189,6 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 - Do keep the legend clear of zoom, attribution, list and mobile nav controls.
 - Don't reintroduce CSS Modules or `tailwind.config.js`; Tailwind v4 is configured CSS-first.
 - Don't remove the Leaflet default-icon fix or responsive popup padding in `GasStationsMap`.
+- Don't let Leaflet's default popup paragraph margins override Tailwind spacing utilities.
 - Don't let decimal-comma API values reach `parseFloat` without replacing `,` with `.`.
 - Don't animate without a reduced-motion fallback.
