@@ -734,14 +734,14 @@ export default function Home(): JSX.Element {
     <main id="main-content" className="relative flex flex-1 flex-col">
       {(error || locationError) && (
         <div
-          className="absolute left-1/2 top-4 z-[1300] flex w-[min(92vw,560px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2.5 rounded-card border border-red-200 bg-red-50 px-4 py-2.5 text-center text-[0.82rem] font-medium leading-5 text-signal-red shadow-float"
+          className="absolute left-1/2 top-4 z-[1300] flex w-[min(92vw,560px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2.5 rounded-card border border-danger-line bg-danger-soft px-4 py-2.5 text-center text-[0.82rem] font-medium leading-5 text-signal-red shadow-float"
           role="alert"
         >
           <span>{error || locationError}</span>
           {error && regionCode && (
             <button
               type="button"
-              className="rounded-control border border-red-200 bg-surface px-2.5 py-1 text-xs font-medium text-signal-red transition-colors hover:bg-red-100"
+              className="rounded-control border border-danger-line bg-surface px-2.5 py-1 text-xs font-medium text-signal-red transition-colors hover:bg-danger-soft-hover"
               onClick={handleRetry}
             >
               Reintentar
@@ -756,7 +756,7 @@ export default function Home(): JSX.Element {
         aria-busy={loading}
       >
         <nav
-          className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1200] flex flex-col gap-3 border-t border-line bg-surface/95 p-3 shadow-[0_-4px_16px_rgb(16_24_21/0.06)] backdrop-blur-md lg:absolute lg:bottom-auto lg:left-4 lg:right-4 lg:top-4 lg:z-[1001] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.1fr)_minmax(0,0.95fr)] lg:items-center lg:gap-3 lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-3 lg:shadow-float xl:left-1/2 xl:right-auto xl:w-auto xl:max-w-[calc(100%-2rem)] xl:-translate-x-1/2 xl:flex xl:flex-row xl:flex-nowrap xl:gap-3 xl:p-2"
+          className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-[1200] flex flex-col gap-3 border-t border-line bg-surface/95 p-3 shadow-bar backdrop-blur-md lg:absolute lg:bottom-auto lg:left-4 lg:right-4 lg:top-4 lg:z-[1001] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.1fr)_minmax(0,0.95fr)] lg:items-center lg:gap-3 lg:rounded-panel lg:border lg:border-line lg:bg-surface/95 lg:p-3 lg:shadow-float xl:left-1/2 xl:right-auto xl:w-auto xl:max-w-[calc(100%-2rem)] xl:-translate-x-1/2 xl:flex xl:flex-row xl:flex-nowrap xl:gap-3 xl:p-2"
           aria-label="Filtros de búsqueda"
           ref={headerRef}
         >
@@ -940,7 +940,7 @@ export default function Home(): JSX.Element {
             {emptyActionLabel && emptyAction && (
               <button
                 type="button"
-                className="rounded-control bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+                className="rounded-control bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-hover"
                 onClick={emptyAction}
               >
                 {emptyActionLabel}

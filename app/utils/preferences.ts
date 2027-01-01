@@ -1,4 +1,5 @@
 import { isFuelSlug, type FuelSlug } from '../constants/fuels';
+import { isThemePreference, type ThemePreference } from './theme';
 
 const STORAGE_KEY = 'gasStationsPreferences';
 const PREFERENCES_VERSION = 1;
@@ -7,17 +8,20 @@ const REGION_CODE_PATTERN = /^\d{2}$/;
 export interface Preferences {
   regionCode?: string;
   fuel?: FuelSlug;
+  theme?: ThemePreference;
 }
 
 interface PreferencesPatch {
   regionCode?: string | null;
   fuel?: FuelSlug | null;
+  theme?: ThemePreference | null;
 }
 
 interface StoredPreferences {
   version: number;
   regionCode?: unknown;
   fuel?: unknown;
+  theme?: unknown;
 }
 
 function getStorage(): Storage | null {
@@ -51,6 +55,9 @@ export function readPreferences(): Preferences | null {
     }
     if (typeof data.fuel === 'string' && isFuelSlug(data.fuel)) {
       preferences.fuel = data.fuel;
+    }
+    if (isThemePreference(data.theme)) {
+      preferences.theme = data.theme;
     }
     return preferences;
   } catch {
@@ -94,6 +101,14 @@ export function writePreferences(patch: PreferencesPatch): void {
       delete next.fuel;
     } else if (patch.fuel && isFuelSlug(patch.fuel)) {
       next.fuel = patch.fuel;
+    }
+  }
+
+  if ('theme' in patch) {
+    if (patch.theme === null) {
+      delete next.theme;
+    } else if (isThemePreference(patch.theme)) {
+      next.theme = patch.theme;
     }
   }
 

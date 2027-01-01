@@ -88,7 +88,7 @@ export function Select({
       {status === 'error' && (
         <button
           type="button"
-          className="h-10 rounded-control bg-accent px-3 text-[0.82rem] font-medium text-white transition-colors hover:bg-accent-hover lg:text-sm"
+          className="h-10 rounded-control bg-accent px-3 text-[0.82rem] font-medium text-on-accent transition-colors hover:bg-accent-hover lg:text-sm"
           onClick={() => setRetryKey((key) => key + 1)}
           aria-label="Reintentar carga de comunidades"
         >

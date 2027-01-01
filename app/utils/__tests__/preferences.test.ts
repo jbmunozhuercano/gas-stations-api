@@ -78,6 +78,50 @@ describe('preferences', () => {
     });
   });
 
+  it('persists and validates the selected theme', () => {
+    writePreferences({ regionCode: '01', theme: 'dark' });
+
+    expect(readPreferences()).toEqual({
+      regionCode: '01',
+      theme: 'dark',
+    });
+
+    writePreferences({ theme: 'light' });
+    expect(readPreferences()).toEqual({
+      regionCode: '01',
+      theme: 'light',
+    });
+
+    writePreferences({ theme: 'invalid' as never });
+    expect(readPreferences()).toEqual({
+      regionCode: '01',
+      theme: 'light',
+    });
+  });
+
+  it('drops invalid stored themes while keeping other preferences', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        regionCode: '01',
+        theme: 'sepia',
+      }),
+    );
+
+    expect(readPreferences()).toEqual({ regionCode: '01' });
+  });
+
+  it('clears the theme while preserving region and fuel', () => {
+    writePreferences({ regionCode: '01', fuel: 'gasolina98', theme: 'dark' });
+    writePreferences({ theme: null });
+
+    expect(readPreferences()).toEqual({
+      regionCode: '01',
+      fuel: 'gasolina98',
+    });
+  });
+
   it('clears the remembered region while preserving fuel', () => {
     writePreferences({ regionCode: '01', fuel: 'gasoleo-premium' });
     clearRememberedRegion();

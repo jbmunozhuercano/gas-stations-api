@@ -43,7 +43,7 @@ export function FilterToggleButton({
       <span className="hidden sm:inline">Filtros</span>
       {activeCount > 0 && (
         <span
-          className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.6rem] font-semibold leading-none text-white"
+          className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.6rem] font-semibold leading-none text-on-accent"
           aria-hidden="true"
         >
           {activeCount}

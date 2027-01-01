@@ -4,6 +4,7 @@ import './globals.css';
 import { Header } from './components/Header';
 import { SeoText } from './components/Prefooter';
 import { Footer } from './components/Footer';
+import { THEME_INIT_SCRIPT } from './utils/theme';
 
 const geist = Geist({
   variable: '--font-geist',
@@ -91,9 +92,13 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      suppressHydrationWarning
       className={`${geist.variable} ${geistMono.variable}`}
     >
       <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
         <link
           rel="preconnect"
           href="https://energia.serviciosmin.gob.es"

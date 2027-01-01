@@ -89,7 +89,7 @@ const StationListItem = memo(function StationListItem({
       <button
         className={`grid h-8 w-8 shrink-0 place-items-center self-center rounded-control border transition-colors ${
           isFavorite
-            ? 'border-red-100 bg-red-50 text-signal-red hover:bg-red-100'
+            ? 'border-danger-line bg-danger-soft text-signal-red hover:bg-danger-soft-hover'
             : 'border-transparent bg-transparent text-ink-faint hover:bg-surface-muted hover:text-ink-soft'
         }`}
         onClick={handleFavoriteClick}
@@ -145,7 +145,7 @@ const StationListItem = memo(function StationListItem({
                 </span>
               )}
               {isOpen === false && (
-                <span className="inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 text-[0.62rem] font-medium text-signal-red">
+                <span className="inline-flex items-center rounded-md bg-danger-soft px-1.5 py-0.5 text-[0.62rem] font-medium text-signal-red">
                   Cerrada
                 </span>
               )}

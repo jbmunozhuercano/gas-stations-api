@@ -1,23 +1,91 @@
 @import 'tailwindcss';
 
+:root {
+  color-scheme: light;
+  --app-canvas: #f6f7f6;
+  --app-surface: #ffffff;
+  --app-surface-muted: #eef1ef;
+  --app-surface-subtle: #f9faf9;
+  --app-line: #e3e8e5;
+  --app-line-strong: #c9d2cd;
+  --app-ink: #101815;
+  --app-ink-soft: #3f4c46;
+  --app-ink-muted: #526071;
+  --app-ink-faint: #788591;
+  --app-accent: #0f766e;
+  --app-accent-hover: #115e59;
+  --app-accent-soft: #e6f4f1;
+  --app-on-accent: #ffffff;
+  --app-signal-green: #15803d;
+  --app-signal-yellow: #b45309;
+  --app-signal-red: #b91c1c;
+  --app-signal-grey: #788591;
+  --app-danger-soft: #fef2f2;
+  --app-danger-soft-hover: #fee2e2;
+  --app-danger-line: #fecaca;
+  --app-shadow-card:
+    0 1px 2px rgb(16 24 21 / 0.06), 0 1px 3px rgb(16 24 21 / 0.04);
+  --app-shadow-float:
+    0 4px 12px rgb(16 24 21 / 0.08), 0 1px 2px rgb(16 24 21 / 0.04);
+  --app-shadow-pop:
+    0 12px 32px rgb(16 24 21 / 0.14), 0 2px 6px rgb(16 24 21 / 0.06);
+  --app-shadow-bar: 0 -4px 16px rgb(16 24 21 / 0.06);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --app-canvas: #0b1210;
+  --app-surface: #111a17;
+  --app-surface-muted: #1a2722;
+  --app-surface-subtle: #0f1815;
+  --app-line: #253630;
+  --app-line-strong: #3b5149;
+  --app-ink: #eef5f1;
+  --app-ink-soft: #c1d0c9;
+  --app-ink-muted: #94a69e;
+  --app-ink-faint: #7a8d85;
+  --app-accent: #2dd4bf;
+  --app-accent-hover: #5eead4;
+  --app-accent-soft: #123a35;
+  --app-on-accent: #052e2b;
+  --app-signal-green: #4ade80;
+  --app-signal-yellow: #fbbf24;
+  --app-signal-red: #f87171;
+  --app-signal-grey: #94a3b8;
+  --app-danger-soft: #33171a;
+  --app-danger-soft-hover: #432025;
+  --app-danger-line: #6b2a30;
+  --app-shadow-card:
+    0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3);
+  --app-shadow-float:
+    0 6px 18px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.35);
+  --app-shadow-pop:
+    0 16px 40px rgb(0 0 0 / 0.55), 0 2px 8px rgb(0 0 0 / 0.4);
+  --app-shadow-bar: 0 -6px 20px rgb(0 0 0 / 0.45);
+}
+
 @theme inline {
-  --color-canvas: #f6f7f6;
-  --color-surface: #ffffff;
-  --color-surface-muted: #eef1ef;
-  --color-surface-subtle: #f9faf9;
-  --color-line: #e3e8e5;
-  --color-line-strong: #c9d2cd;
-  --color-ink: #101815;
-  --color-ink-soft: #3f4c46;
-  --color-ink-muted: #526071;
-  --color-ink-faint: #788591;
-  --color-accent: #0f766e;
-  --color-accent-hover: #115e59;
-  --color-accent-soft: #e6f4f1;
-  --color-signal-green: #15803d;
-  --color-signal-yellow: #b45309;
-  --color-signal-red: #b91c1c;
-  --color-signal-grey: #788591;
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-surface-subtle: var(--app-surface-subtle);
+  --color-line: var(--app-line);
+  --color-line-strong: var(--app-line-strong);
+  --color-ink: var(--app-ink);
+  --color-ink-soft: var(--app-ink-soft);
+  --color-ink-muted: var(--app-ink-muted);
+  --color-ink-faint: var(--app-ink-faint);
+  --color-accent: var(--app-accent);
+  --color-accent-hover: var(--app-accent-hover);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-on-accent: var(--app-on-accent);
+  --color-signal-green: var(--app-signal-green);
+  --color-signal-yellow: var(--app-signal-yellow);
+  --color-signal-red: var(--app-signal-red);
+  --color-signal-grey: var(--app-signal-grey);
+  --color-danger-soft: var(--app-danger-soft);
+  --color-danger-soft-hover: var(--app-danger-soft-hover);
+  --color-danger-line: var(--app-danger-line);
 
   --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
@@ -27,12 +95,10 @@
   --radius-card: 14px;
   --radius-panel: 18px;
 
-  --shadow-card:
-    0 1px 2px rgb(16 24 21 / 0.06), 0 1px 3px rgb(16 24 21 / 0.04);
-  --shadow-float:
-    0 4px 12px rgb(16 24 21 / 0.08), 0 1px 2px rgb(16 24 21 / 0.04);
-  --shadow-pop:
-    0 12px 32px rgb(16 24 21 / 0.14), 0 2px 6px rgb(16 24 21 / 0.06);
+  --shadow-card: var(--app-shadow-card);
+  --shadow-float: var(--app-shadow-float);
+  --shadow-pop: var(--app-shadow-pop);
+  --shadow-bar: var(--app-shadow-bar);
 }
 
 @utility select-chevron {
@@ -42,10 +108,15 @@
   background-size: 0.62rem 0.42rem;
 }
 
+:root[data-theme='dark'] .select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2394a69e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
 @layer base {
   html {
     font-size: 16px;
     scroll-behavior: smooth;
+    background-color: var(--app-canvas);
   }
 
   body {
@@ -53,8 +124,8 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--app-canvas);
+    color: var(--app-ink);
     font-family: var(--font-sans);
   }
 
@@ -70,17 +141,22 @@
     font: inherit;
   }
 
+  select option {
+    background-color: var(--app-surface);
+    color: var(--app-ink);
+  }
+
   button {
     cursor: pointer;
   }
 
   ::selection {
-    background-color: var(--color-accent-soft);
-    color: var(--color-accent-hover);
+    background-color: var(--app-accent-soft);
+    color: var(--app-accent-hover);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--app-accent);
     outline-offset: 2px;
   }
 }
@@ -111,28 +187,33 @@
   0%,
   100% {
     filter: drop-shadow(0 0 2px #fff)
-      drop-shadow(0 0 6px var(--color-accent));
+      drop-shadow(0 0 6px var(--app-accent));
   }
   50% {
     filter: drop-shadow(0 0 2px #fff)
-      drop-shadow(0 0 11px var(--color-accent));
+      drop-shadow(0 0 11px var(--app-accent));
   }
 }
 
 /* Leaflet controls and popups */
 .leaflet-container {
   font-family: var(--font-sans);
-  background-color: var(--color-surface-muted);
+  background-color: var(--app-surface-muted);
 }
 
 .leaflet-tile-pane {
   filter: saturate(0.78) contrast(1.02);
 }
 
+:root[data-theme='dark'] .leaflet-tile-pane {
+  filter: invert(0.9) hue-rotate(180deg) brightness(0.9) contrast(0.92)
+    saturate(0.72);
+}
+
 .leaflet-bar {
-  border: 1px solid var(--color-line) !important;
+  border: 1px solid var(--app-line) !important;
   border-radius: 10px !important;
-  box-shadow: var(--shadow-float) !important;
+  box-shadow: var(--app-shadow-float) !important;
   overflow: hidden;
 }
 
@@ -141,9 +222,9 @@
   width: 32px !important;
   height: 32px !important;
   line-height: 30px !important;
-  background-color: var(--color-surface) !important;
-  color: var(--color-ink-soft) !important;
-  border-bottom: 1px solid var(--color-line) !important;
+  background-color: var(--app-surface) !important;
+  color: var(--app-ink-soft) !important;
+  border-bottom: 1px solid var(--app-line) !important;
   border-radius: 0 !important;
   font-family: var(--font-sans), sans-serif !important;
   font-weight: 500;
@@ -154,13 +235,13 @@
 }
 
 .leaflet-bar a:hover {
-  background-color: var(--color-surface-muted) !important;
-  color: var(--color-ink) !important;
+  background-color: var(--app-surface-muted) !important;
+  color: var(--app-ink) !important;
 }
 
 .leaflet-control-attribution {
-  background: rgb(255 255 255 / 0.88) !important;
-  color: var(--color-ink-muted) !important;
+  background: color-mix(in srgb, var(--app-surface) 88%, transparent) !important;
+  color: var(--app-ink-muted) !important;
   border-top-left-radius: 8px !important;
   font-family: var(--font-sans), sans-serif !important;
   font-size: 10px !important;
@@ -168,7 +249,7 @@
 }
 
 .leaflet-control-attribution a {
-  color: var(--color-accent) !important;
+  color: var(--app-accent) !important;
   font-weight: 500;
 }
 
@@ -179,11 +260,11 @@ body .leaflet-popup {
 body .leaflet-popup-content-wrapper {
   width: 290px;
   padding: 0;
-  background-color: var(--color-surface);
-  color: var(--color-ink);
-  border: 1px solid var(--color-line);
+  background-color: var(--app-surface);
+  color: var(--app-ink);
+  border: 1px solid var(--app-line);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--app-shadow-pop);
 }
 
 body .leaflet-popup-content {
@@ -230,8 +311,8 @@ body .leaflet-popup-content p {
 }
 
 body .leaflet-popup-tip {
-  background: var(--color-surface);
-  box-shadow: 0 3px 6px rgb(16 24 21 / 0.06);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-card);
 }
 
 body a.leaflet-popup-close-button {
@@ -243,29 +324,29 @@ body a.leaflet-popup-close-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-surface) !important;
-  color: var(--color-ink-muted) !important;
-  border: 1px solid var(--color-line);
+  background-color: var(--app-surface) !important;
+  color: var(--app-ink-muted) !important;
+  border: 1px solid var(--app-line);
   border-radius: 999px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--app-shadow-card);
   font-family: var(--font-sans), sans-serif !important;
   font-size: 17px !important;
   line-height: 1;
 }
 
 body a.leaflet-popup-close-button:hover {
-  background-color: var(--color-surface-muted) !important;
-  color: var(--color-ink) !important;
+  background-color: var(--app-surface-muted) !important;
+  color: var(--app-ink) !important;
 }
 
 .leaflet-container a.station-card-link,
 .leaflet-container a.station-card-link:hover {
-  color: var(--color-ink) !important;
+  color: var(--app-ink) !important;
 }
 
 .leaflet-marker-icon.station-marker-focused {
   filter: drop-shadow(0 0 2px #fff)
-    drop-shadow(0 0 6px var(--color-accent));
+    drop-shadow(0 0 6px var(--app-accent));
   animation: marker-focus 1.8s ease-in-out infinite;
 }
 
@@ -281,14 +362,14 @@ body a.leaflet-popup-close-button:hover {
   aspect-ratio: 1;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--color-surface);
+  border: 2px solid var(--app-surface);
   border-radius: 999px;
-  background-color: var(--color-accent);
-  color: var(--color-surface);
+  background-color: var(--app-accent);
+  color: var(--app-surface);
   line-height: 1;
   box-shadow:
-    0 4px 12px rgb(15 118 110 / 0.28),
-    0 1px 2px rgb(16 24 21 / 0.12);
+    0 4px 12px color-mix(in srgb, var(--app-accent) 28%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.18);
   font-family: var(--font-mono), monospace;
   font-size: 11px;
   font-weight: 600;
@@ -300,7 +381,7 @@ body a.leaflet-popup-close-button:hover {
 
 .station-cluster-icon:hover .station-cluster {
   transform: scale(1.06);
-  background-color: var(--color-accent-hover);
+  background-color: var(--app-accent-hover);
 }
 
 /* Respect reduced motion preference */

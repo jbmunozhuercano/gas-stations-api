@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current State (v3.0.0)
+## Current State (v3.1.2 + feature 013 on branch)
 
 Stable production SPA with:
 
@@ -24,9 +24,10 @@ Stable production SPA with:
 - 50-station initial list limit with accessible «Ver más», CSS animations only (`prefers-reduced-motion` respected)
 - Inline SVG icons; no `motion`, FontAwesome or lodash dependencies
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`, with secondary filters in a collapsible panel and the `Filtros` toggle on the bottom row
+- Selectable light/dark/system theme persisted in `localStorage`, with anti-flash init script, accessible Header selector, runtime semantic tokens, dark map tiles and dark-safe alerts/popups
 - Responsive layout (mobile, tablet, desktop) with balanced desktop filter-grid columns and a single-row bar from `xl`
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (290 tests) with coverage tooling
+- Vitest + React Testing Library suite (301 tests) with coverage tooling
 
 Delivered SDD features:
 
@@ -40,11 +41,12 @@ Delivered SDD features:
 - `008-share-open-savings` — implemented, merged via PR #43 on `main`
 - `009-lazy-map-popups` — implemented, merged via PR #43 on `main`
 - `010-map-list-clarity` — implemented, merged via PR #43 on `main`
+- `012-mobile-popup-card` — implemented, merged via PR #45 on `main` (scrollbar follow-up merged via PR #47)
 
 Pending SDD features:
 
 - `011-route-planning` — specified, pending implementation (target v3.2.0)
-- `012-mobile-popup-card` — implemented on `feat/012-mobile-popup-card`, pending merge
+- `013-dark-mode` — implemented on `feat/013-dark-mode`, pending merge
 
 ## Phase 1: Quality & Reliability
 
@@ -80,6 +82,7 @@ Pending SDD features:
 - [ ] English language support
 - [x] Accessible list/card controls, marker labels/titles and reduced-motion support
 - [x] Mobile keyboard-aware filter bar
+- [x] Selectable light/dark/system theme with persistent anti-flash preference and dark map tiles
 
 ## Phase 5: Advanced Features
 
