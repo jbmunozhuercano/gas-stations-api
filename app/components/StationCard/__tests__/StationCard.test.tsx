@@ -26,6 +26,14 @@ describe('StationCard', () => {
     expect(screen.getByText('1,45€')).toBeDefined();
   });
 
+  it('shows municipality and postal code together', () => {
+    render(<StationCard station={mockStation} />);
+
+    expect(screen.getByText('Madrid')).toBeInTheDocument();
+    expect(screen.getByText('C.P.')).toBeInTheDocument();
+    expect(screen.getByText(/28001/)).toBeInTheDocument();
+  });
+
   it('does not render heart when onToggleFavorite is not provided', () => {
     render(<StationCard station={mockStation} />);
     const buttons = screen.queryAllByRole('button');
