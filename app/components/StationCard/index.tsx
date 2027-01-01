@@ -153,7 +153,7 @@ export const StationCard = memo(function StationCard({
                 </span>
               )}
               {stationIsOpen === false && (
-                <span className="inline-flex items-center rounded-md bg-red-50 px-1.5 py-0.5 text-[0.65rem] font-medium text-signal-red">
+                <span className="inline-flex items-center rounded-md bg-danger-soft px-1.5 py-0.5 text-[0.65rem] font-medium text-signal-red">
                   Cerrada
                 </span>
               )}
@@ -196,7 +196,7 @@ export const StationCard = memo(function StationCard({
               <button
                 className={`grid h-8 w-8 shrink-0 place-items-center rounded-control border transition-colors ${
                   isFavorite
-                    ? 'border-red-100 bg-red-50 text-signal-red hover:bg-red-100'
+                    ? 'border-danger-line bg-danger-soft text-signal-red hover:bg-danger-soft-hover'
                     : 'border-line bg-surface text-ink-faint hover:bg-surface-muted hover:text-ink-soft'
                 }`}
                 onClick={(e) => {

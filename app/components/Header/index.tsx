@@ -1,4 +1,5 @@
 import { JSX } from 'react';
+import { ThemeSelector } from '../ThemeSelector';
 
 /**
  * The Header component displays the title of the app and the date of the last
@@ -19,7 +20,7 @@ export function Header(): JSX.Element {
       <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <div
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-accent text-white"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-accent text-on-accent"
             aria-hidden="true"
           >
             <svg
@@ -47,20 +48,23 @@ export function Header(): JSX.Element {
           </div>
         </div>
 
-        <p className="hidden shrink-0 items-center gap-2 rounded-full border border-line bg-surface-subtle px-3 py-1.5 text-xs text-ink-soft sm:flex">
-          <span
-            className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal-green"
-            aria-hidden="true"
-          />
-          <span className="text-ink-muted">Actualizado</span>
-          <time
-            dateTime={new Date().toISOString().split('T')[0]}
-            suppressHydrationWarning
-            className="font-medium tabular-nums text-ink"
-          >
-            {today}
-          </time>
-        </p>
+        <div className="flex shrink-0 items-center gap-2">
+          <p className="hidden shrink-0 items-center gap-2 rounded-full border border-line bg-surface-subtle px-3 py-1.5 text-xs text-ink-soft sm:flex">
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal-green"
+              aria-hidden="true"
+            />
+            <span className="text-ink-muted">Actualizado</span>
+            <time
+              dateTime={new Date().toISOString().split('T')[0]}
+              suppressHydrationWarning
+              className="font-medium tabular-nums text-ink"
+            >
+              {today}
+            </time>
+          </p>
+          <ThemeSelector />
+        </div>
       </div>
     </header>
   );

@@ -45,7 +45,7 @@ export class MapErrorBoundary extends Component<
         <button
           type="button"
           onClick={this.handleRetry}
-          className="rounded-control bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+          className="rounded-control bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-hover"
         >
           Reintentar mapa
         </button>

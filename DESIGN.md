@@ -2,13 +2,13 @@
 
 ## Overview
 
-A light, map-first design for comparing Spanish fuel prices. The interface pairs a calm neutral canvas with a single teal accent, generous rounded surfaces and compact mono data labels. It is intentionally data-dense, but keeps the map, station list and selected-station popup clearly separated through spacing, subtle borders and soft elevation.
+A light-first, map-first design for comparing Spanish fuel prices with a selectable dark theme. The interface pairs a calm neutral canvas with a single teal accent, generous rounded surfaces and compact mono data labels. It is intentionally data-dense, but keeps the map, station list and selected-station popup clearly separated through spacing, subtle borders and soft elevation.
 
 All styling is Tailwind CSS v4 with CSS-first tokens in `app/globals.css`. Components use utility classes directly in JSX; there are no CSS Modules or `tailwind.config.js` files.
 
 ## Colors
 
-Tokens live in `app/globals.css` inside `@theme inline` and are consumed as Tailwind utilities (`bg-surface`, `text-ink`, `border-line`, `bg-accent`, `text-signal-green`, etc.).
+Light and dark palettes live in `app/globals.css` as runtime CSS variables (`--app-*`): the light values sit in `:root` and the dark values override them in `:root[data-theme='dark']`. `@theme inline` maps them to Tailwind utilities (`bg-surface`, `text-ink`, `border-line`, `bg-accent`, `text-signal-green`, etc.) so components switch theme without paired `dark:` classes.
 
 ### Surfaces & Ink
 
@@ -28,10 +28,23 @@ Tokens live in `app/globals.css` inside `@theme inline` and are consumed as Tail
 - **Accent** (`accent` `#0f766e`): primary actions, focus rings, active controls, selected marker halo and clusters.
 - **Accent Hover** (`accent-hover` `#115e59`): hover state for accent surfaces.
 - **Accent Soft** (`accent-soft` `#e6f4f1`): location-radius badge and soft accent fills.
+- **On Accent** (`on-accent` `#ffffff`): text and icons on accent fills, chosen for AA contrast in both themes.
 - **Signal Green** (`signal-green` `#15803d`): open/cheaper-than-average marker and negative price delta.
 - **Signal Yellow** (`signal-yellow` `#b45309`): open/equal-to-average marker.
 - **Signal Red** (`signal-red` `#b91c1c`): open/more-expensive-than-average marker, error text, closed badge and positive price delta.
 - **Signal Grey** (`signal-grey` `#788591`): closed-station marker.
+- **Danger Soft / Hover / Line** (`#fef2f2` / `#fee2e2` / `#fecaca`): error alerts, closed badges and favourite active fills.
+
+### Dark Palette
+
+Activated by `data-theme="dark"` on `<html>`, with `color-scheme: dark` so native controls and scrollbars match:
+
+- **Canvas / Surface / Muted / Subtle**: `#0b1210` / `#111a17` / `#1a2722` / `#0f1815`
+- **Line / Line Strong**: `#253630` / `#3b5149`
+- **Ink / Ink Soft / Ink Muted / Ink Faint**: `#eef5f1` / `#c1d0c9` / `#94a69e` / `#7a8d85`
+- **Accent / Hover / Soft / On Accent**: `#2dd4bf` / `#5eead4` / `#123a35` / `#052e2b`
+- **Signal Green / Yellow / Red / Grey**: `#4ade80` / `#fbbf24` / `#f87171` / `#94a3b8`
+- **Danger Soft / Hover / Line**: `#33171a` / `#432025` / `#6b2a30`
 
 ## Typography
 
@@ -63,25 +76,36 @@ Shadows:
 - `shadow-card`: subtle resting shadow for small surfaces.
 - `shadow-float`: floating filter bar, legend and desktop list panel.
 - `shadow-pop`: map popup, empty state and higher-elevation overlays.
+- `shadow-bar`: fixed mobile filter bar.
+- All shadows resolve from runtime `--app-shadow-*` tokens and darken in the dark palette.
 
 ## Components
 
 ### Header
 
-White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, `Precios de combustible en España` title with muted secondary words, and a hidden-on-mobile subtitle. Right: pill with a green status dot and today's date (`Actualizado`).
+Surface background with a bottom hairline. Left: teal rounded-square fuel-pump icon, `Precios de combustible en España` title with muted secondary words, and a hidden-on-mobile subtitle. Right: theme selector and a pill with a green status dot and today's date (`Actualizado`).
+
+### Theme Selector
+
+- Header control backed by a native `<select aria-label="Tema">` with `Sistema`, `Claro` and `Oscuro` options. The native select overlays a styled control so it remains keyboard and screen-reader accessible.
+- Mobile shows a compact `36×36` icon button (sun, moon or monitor) with a `title`; from `lg` it shows the active label and a chevron.
+- `Sistema` follows `prefers-color-scheme` live; `Claro` and `Oscuro` override it. The choice persists in `gasStationsPreferences.theme` without losing community or fuel.
+- A small inline script in `app/layout.tsx` sets `data-theme` before first paint to avoid a wrong-theme flash; `<html>` uses `suppressHydrationWarning`.
+- Native `<option>` elements set `surface` background and `ink` text so dropdown menus stay readable in both themes.
 
 ### Map Frame & Placeholder
 
 - Map: `h-[54svh] min-h-[380px]` on mobile, `500px` from `sm`, `clamp(580px, 70vh, 700px)` with `min-h-[580px]` from `lg`; rounded bordered frame on desktop.
 - Before selecting a community: muted surface with centered map illustration, `Mapa interactivo` eyebrow, instruction heading and `QuickCommunities` chips for frequent regions.
 - Map wrapper is `relative` so the legend can overlay it as a sibling of `GasStationsMap`.
+- In the dark theme only `.leaflet-tile-pane` is filtered (`invert`, `hue-rotate`, reduced brightness/contrast/saturation); markers, clusters, popups, legend and controls keep the app palette. Attribution uses `color-mix` for theme-aware contrast.
 
 ### Filter Bar
 
 - Mobile/tablet (`<lg`): fixed at the bottom above `--keyboard-inset`, full width, surface/95 blur, top border and soft shadow. Primary controls use balanced grid rows with `gap-3`: community + `Cerca de mí` in the first row; search, fuel and the `Filtros` toggle in the second (fuel expands when location is active and search is hidden).
 - Secondary filters (`Abiertas ahora`, `Ordenar por`, `Limpiar`) live in a collapsible panel above the bar on mobile/tablet. The `Filtros` toggle exposes `aria-expanded`/`aria-controls`, shows an active-option badge, and the panel is hidden by default. `Limpiar` only renders when there is a selection to clear.
 - Desktop (`lg`): full-width rounded panel over the top of the map row using four proportional columns (`1fr`, `0.85fr`, `1.1fr`, `0.95fr`) with `gap-3` so the search field stays balanced with the other controls; primary controls occupy the first row, secondary filters sit in the second, and `Limpiar` aligns under fuel. From `xl`, the bar becomes a single-row centered floating pill with `w-auto` and `flex-nowrap`.
-- Controls use `rounded-control`, hairline borders and compact mono/sans labels. Selects use the `select-chevron` utility; `Cerca de mí` is the primary teal action and `Limpiar` is a ghost button.
+- Controls use `rounded-control`, hairline borders and compact mono/sans labels. Selects use the `select-chevron` utility with a light and dark chevron variant; `Cerca de mí` is the primary teal action and `Limpiar` is a ghost button.
 - Controls remain disabled until a community is selected. The bar height is exposed as `--nav-h` so the station list and map overlays avoid it at every breakpoint.
 - The bar includes the `Abiertas ahora` native checkbox and the `Ordenar por` select (`Precio`, `Distancia`, `Abiertas primero`). `Distancia` is disabled without an active location.
 
@@ -89,7 +113,7 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 
 - Shareable URL state uses `ccaa`, `q`, `fuel`, `station`, `open` and `sort` with `replaceState`; never serializes coordinates. `open=1` is written only while the open-only filter is active, and `sort` is omitted for the default `precio` order. Without active coordinates, `sort=distancia` falls back to `precio`.
 - Sharing a station from the map popup builds an absolute canonical URL with the current view state, preserving unrelated query parameters and the hash.
-- URL values take precedence over versioned `localStorage` preferences (`gasStationsPreferences`) for community and fuel.
+- URL values take precedence over versioned `localStorage` preferences (`gasStationsPreferences`) for community and fuel; the same object stores the optional `theme` preference.
 - Quick community chips resolve against the real region catalog and disappear once a community is active or while loading.
 
 ### Station List & Tickets
@@ -175,18 +199,22 @@ White surface with a bottom hairline. Left: teal rounded-square fuel-pump icon, 
 ## Accessibility
 
 - Focus: global `:focus-visible` outline is 2px solid accent with 2px offset; overlay controls use `focus-visible:outline-offset-2`.
-- Contrast: ink/ink-soft on surface and accent on soft fills meet readable contrast; signal colors pair with text labels/deltas.
+- Contrast: ink/ink-soft on surface, accent on soft fills and `on-accent` on accent fills meet readable contrast in both light and dark palettes; signal colors pair with text labels/deltas.
+- Theme: the native selector is labelled in Spanish and includes visible state; `color-scheme` matches the active theme for native controls. Native dropdown options explicitly use surface/ink so they remain readable regardless of OS popup styling.
 - Semantics: native buttons/selects/inputs with Spanish labels, `aria-busy`, `role="status"`, `role="alert"`, `aria-expanded`/`aria-controls` for the legend, `aria-current="true"` for the active station ticket, accessible marker titles and popup heading. The open-only filter is a native checkbox with a visible label, and filter/sort/share feedback is announced without duplicating the loading status. Non-color cues (glyph, star, text badges and left bar) carry the same meaning without relying on color alone.
 - Reduced motion: respected globally and on the marker halo.
 - Touch targets: primary controls and list ticket actions provide at least ~32–40px targets with spacing.
 
 ## Do's and Don'ts
 
-- Do keep surfaces restrained: white cards on canvas, hairline borders and soft shadows.
+- Do keep surfaces restrained: surface cards on canvas, hairline borders and soft shadows.
 - Do use `accent` for primary actions/selection and reserve `signal-*` for map semantics and price deltas.
+- Do use runtime semantic tokens for every new color (including `danger-soft` and `on-accent`) so light and dark themes adapt without extra classes.
 - Do keep prices, deltas, schedules and counts in mono with tabular numerals.
 - Do use Tailwind utilities in JSX; keep only shared tokens, base styles, keyframes and Leaflet overrides in `app/globals.css`.
 - Do keep the legend clear of zoom, attribution, list and mobile nav controls.
+- Don't hardcode literal palette colors or duplicate `dark:` utilities when a semantic token exists.
+- Don't apply the dark map filter outside `.leaflet-tile-pane`; markers, popups and controls must keep app contrast.
 - Don't reintroduce CSS Modules or `tailwind.config.js`; Tailwind v4 is configured CSS-first.
 - Don't remove the Leaflet default-icon fix or responsive popup padding in `GasStationsMap`.
 - Don't let Leaflet's default popup paragraph margins override Tailwind spacing utilities.
