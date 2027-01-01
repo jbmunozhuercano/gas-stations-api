@@ -279,7 +279,7 @@ describe('GasStationsMap popup lifecycle', () => {
       screen
         .getAllByTestId('popup')
         .every(
-          (popup) => popup.getAttribute('data-auto-pan') === '[16,16]',
+          (popup) => popup.getAttribute('data-auto-pan') === '[48,16]',
         ),
     ).toBe(true);
   });

@@ -1,6 +1,6 @@
 # Tasks: Migración a Tailwind CSS v4 y rediseño Ruta Editorial
 
-> Estado: implementado en `feat/004-tailwind-redesign` (pendiente de PR/merge). Verificación detallada en `spec.md`.
+> Estado: implementado y mergeado en `main` mediante PR #43 (release pendiente). Verificación detallada en `spec.md`.
 
 ## Task 0: Línea base y rama
 - [x] Partir de `main` (`01c0928`, v2.6.1) y crear la rama `feat/004-tailwind-redesign`.
@@ -49,10 +49,10 @@
 - [x] Subir versión a `3.0.0` en `package.json`, `package-lock.json` y `.release-please-manifest.json`.
 
 ## Task 7: Verificación final
-- [ ] Ejecutar `npm test -- --run`, `npm run lint` y `npm run build` tras los últimos cambios.
-- [ ] Revisar `git diff`/estado y preparar commit/PR (pendiente de petición explícita).
+- [x] Ejecutar `npm test -- --run`, `npm run lint` y `npm run build` tras los últimos cambios.
+- [x] Revisar `git diff`/estado y preparar commit/PR (mergeado mediante PR #43).
 
 ## Follow-ups
 - [ ] Validar en dispositivo físico iOS/Android el teclado virtual y la barra fija con la nueva tipografía.
 - [ ] Revisar contraste/legibilidad de estados deshabilitados en condiciones de luz exterior si se reporta.
-- [ ] Confirmar que release-please genera la entrada de `CHANGELOG.md` y la etiqueta `v3.0.0` al mergear.
+- [ ] Confirmar que release-please genera la entrada de `CHANGELOG.md` y la etiqueta de release al mergear (release pendiente; PR #44 abierto como `3.1.0`).

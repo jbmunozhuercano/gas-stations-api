@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en la rama `feat/004-tailwind-redesign` sobre `main` (`01c0928`, v2.6.1). Pendiente de PR y merge. Versión objetivo: `3.0.0`.
+Implementado y mergeado en `main` mediante PR #43. Versión en `package.json`: `3.0.0` (release pendiente).
 
 ## Goal
 

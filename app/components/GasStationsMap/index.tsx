@@ -46,7 +46,7 @@ const ICON_ANCHOR: [number, number] = [12, 41];
 const POPUP_ANCHOR: [number, number] = [1, -34];
 const SHADOW_SIZE: [number, number] = [41, 41];
 const VIEWPORT_MARGIN_DEGREES = 0.02;
-const MOBILE_POPUP_PADDING: [number, number] = [16, 16];
+const MOBILE_POPUP_PADDING: [number, number] = [48, 16];
 const DESKTOP_POPUP_PADDING: [number, number] = [24, 100];
 
 const MARKER_COLORS: Record<MarkerColor, { fill: string; stroke: string }> = {

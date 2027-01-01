@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en `feat/004-tailwind-redesign` sobre `main` (`01c0928`, v2.6.1). Pendiente de PR y merge. Resultados de verificación en `spec.md` → «Verificación».
+Implementado y mergeado en `main` mediante PR #43. Resultados de verificación en `spec.md` → «Verificación».
 
 ## Dependencia
 

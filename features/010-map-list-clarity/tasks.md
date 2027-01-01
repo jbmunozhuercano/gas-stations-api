@@ -1,6 +1,6 @@
 # Tasks: Claridad visual y accesibilidad entre mapa y lista
 
-> Estado: implementado en la rama `feat/004-tailwind-redesign`. Requisitos en `spec.md` y arquitectura en `plan.md`.
+> Estado: implementado y mergeado en `main` mediante PR #43. Requisitos en `spec.md` y arquitectura en `plan.md`.
 
 ## Lote 1 — Cálculo y estado de estación más barata (Tasks 1-2)
 

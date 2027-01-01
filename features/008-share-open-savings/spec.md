@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en `feat/004-tailwind-redesign`. Depende de `005-search-url-preferences` (estado en URL y `buildShareStateUrl`) y de `006-visual-polish-map-list` / `007-persistent-cache-render` (precio protagonista, `openById` y estado de apertura). Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado y mergeado en `main` mediante PR #43. Depende de `005-search-url-preferences` (estado en URL y `buildShareStateUrl`) y de `006-visual-polish-map-list` / `007-persistent-cache-render` (precio protagonista, `openById` y estado de apertura).
 
 ## Goal
 

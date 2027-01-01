@@ -1,5 +1,4 @@
 import {
-  Fragment,
   JSX,
   memo,
   useCallback,
@@ -43,9 +42,10 @@ const fuelRows: { key: FuelPriceKey; label: string }[] = [
   { key: 'Precio Gasolina 98 E5', label: 'Gasolina 98' },
 ];
 
-const dtClass = 'border-b border-line py-1.5 pr-2 text-xs text-ink-muted';
+const detailRowClass = 'grid grid-cols-[38%_62%] border-b border-line';
+const dtClass = 'py-1.5 pr-2 text-xs text-ink-muted max-lg:py-1';
 const ddClass =
-  'border-b border-line py-1.5 pl-2 text-right text-xs font-medium tabular-nums text-ink';
+  'py-1.5 pl-2 text-right text-xs font-medium tabular-nums text-ink max-lg:py-1';
 
 /**
  * Generates a gas station card component with all the elements.
@@ -127,9 +127,9 @@ export const StationCard = memo(function StationCard({
 
   return (
     <div className="flex w-full flex-col text-ink">
-      <div className="flex items-start justify-between gap-3 border-b border-line pb-2.5">
+      <div className="flex items-start justify-between gap-3 border-b border-line pb-2.5 max-lg:pb-2">
         <div className="min-w-0">
-          <p className="text-[0.68rem] font-medium text-ink-muted">
+          <p className="text-[0.68rem] font-medium text-ink-muted max-lg:hidden">
             Estación de servicio
           </p>
           <h4 className="mt-0.5 break-words text-[0.98rem] font-semibold leading-snug tracking-[-0.01em] text-ink">
@@ -229,14 +229,14 @@ export const StationCard = memo(function StationCard({
         )}
       </div>
 
-      <div className="mt-3 rounded-card border border-line bg-surface-subtle px-3 py-2.5">
+      <div className="mt-3 rounded-card border border-line bg-surface-subtle px-3 py-2.5 max-lg:mt-2 max-lg:px-2.5 max-lg:py-2">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[0.65rem] font-medium text-ink-muted">
               {highlightedFuel.label}
             </p>
             <p
-              className={`mt-0.5 font-mono text-2xl font-semibold leading-none tracking-[-0.03em] tabular-nums ${
+              className={`pt-0.5 font-mono text-2xl font-semibold leading-none tracking-[-0.03em] tabular-nums ${
                 highlightedPrice ? 'text-ink' : 'text-ink-muted'
               }`}
             >
@@ -258,7 +258,7 @@ export const StationCard = memo(function StationCard({
         </div>
         {tankDifference && (
           <p
-            className={`mt-1.5 text-right text-[0.68rem] font-medium ${
+            className={`pt-1.5 text-right text-[0.68rem] font-medium max-lg:pt-1 ${
               tankDifference.tone === 'below'
                 ? 'text-signal-green'
                 : 'text-signal-red'
@@ -282,46 +282,54 @@ export const StationCard = memo(function StationCard({
         </div>
       )}
 
-      <dl className="mt-2 grid grid-cols-[38%_62%] items-start">
-        <dt className={dtClass}>Municipio</dt>
-        <dd className={ddClass}>{station.Municipio}</dd>
-
-        <dt className={dtClass}>C.P.</dt>
-        <dd className={ddClass}>{station['C.P.']}</dd>
-
-        <dt className={dtClass}>Horario</dt>
-        <dd className={ddClass}>
-          {scheduleLines.map((line, index) => (
-            <span key={`${line}-${index}`}>
-              {index > 0 && <br />}
-              {line}
+      <dl className="mt-2 max-lg:mt-1.5">
+        <div className={detailRowClass}>
+          <dt className={dtClass}>Municipio</dt>
+          <dd className={ddClass}>
+            <span>{station.Municipio}</span>
+            <span className="text-ink-muted">
+              {' · '}
+              <span className="sr-only">C.P. </span>
+              {station['C.P.']}
             </span>
-          ))}
-        </dd>
+          </dd>
+        </div>
+
+        <div className={detailRowClass}>
+          <dt className={dtClass}>Horario</dt>
+          <dd className={ddClass}>
+            {scheduleLines.map((line, index) => (
+              <span key={`${line}-${index}`}>
+                {index > 0 && <br />}
+                {line}
+              </span>
+            ))}
+          </dd>
+        </div>
 
         {detailFuelRows.map(({ key, label }) => {
           const priceText = formatPrice(station[key]);
           return (
-            <Fragment key={key}>
+            <div key={key} className={detailRowClass}>
               <dt className={dtClass}>{label}</dt>
               <dd className={ddClass}>
                 {priceText ? `${priceText}€` : 'N/D'}
               </dd>
-            </Fragment>
+            </div>
           );
         })}
 
         {showDistance && station.distance && (
-          <>
+          <div className={detailRowClass}>
             <dt className={dtClass}>Distancia</dt>
             <dd className={ddClass}>
               {station.distance.toString().replace('.', ',')} km
             </dd>
-          </>
+          </div>
         )}
       </dl>
       <a
-        className="station-card-link mt-3 flex items-center justify-center gap-1.5 rounded-control border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-line/50 focus-visible:outline-offset-2"
+        className="station-card-link mt-3 flex items-center justify-center gap-1.5 rounded-control border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-line/50 focus-visible:outline-offset-2 max-lg:mt-2"
         href={`https://www.google.es/maps/place/${station.Latitud.replace(
           ',',
           '.'

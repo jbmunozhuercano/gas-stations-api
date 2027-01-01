@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en la rama `feat/004-tailwind-redesign`. Depende de `006-visual-polish-map-list` (halo de foco, clusters, leyenda), `007-persistent-cache-render` (`openById`, vistas estables) y `009-lazy-map-popups` (popup bajo demanda). Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado y mergeado en `main` mediante PR #43. Depende de `006-visual-polish-map-list` (halo de foco, clusters, leyenda), `007-persistent-cache-render` (`openById`, vistas estables) y `009-lazy-map-popups` (popup bajo demanda).
 
 ## Goal
 
@@ -72,7 +72,7 @@ Reforzar la conexión visual entre la lista y el mapa y eliminar la dependencia 
 
 ## Verificación
 
-- Implementación en `feat/004-tailwind-redesign`: `app/utils/stationInsights.ts` calcula `getCheapestStationId` con precios finitos/positivos, mínimo dos estaciones y desempate por `IDEESS`; `page.tsx` lo deriva de las vistas efectivas y lo propaga a lista/mapa/popup. `StationList` marca el ticket activo con barra/borde/fondo de acento y `aria-current="true"`, y muestra la insignia textual `Más barata`; `StationCard` muestra la misma insignia junto a `Cerrada`; `MapLegend` añade `Más barata` y glifos no cromáticos para cerrada/más barata; `GasStationsMap` cachea iconos SVG por color/foco/más barata/cerrada, compone títulos accesibles con estado y `Más barata`, y notifica la selección una vez por apertura de popup mediante `onStationSelect`.
+- Implementación (PR #43): `app/utils/stationInsights.ts` calcula `getCheapestStationId` con precios finitos/positivos, mínimo dos estaciones y desempate por `IDEESS`; `page.tsx` lo deriva de las vistas efectivas y lo propaga a lista/mapa/popup. `StationList` marca el ticket activo con barra/borde/fondo de acento y `aria-current="true"`, y muestra la insignia textual `Más barata`; `StationCard` muestra la misma insignia junto a `Cerrada`; `MapLegend` añade `Más barata` y glifos no cromáticos para cerrada/más barata; `GasStationsMap` cachea iconos SVG por color/foco/más barata/cerrada, compone títulos accesibles con estado y `Más barata`, y notifica la selección una vez por apertura de popup mediante `onStationSelect`.
 - Sincronización: al seleccionar un marcador, `handleMarkerSelect` actualiza `focusedStation` y limpia `sharedStationId` sin incrementar `focusNonce` ni hacer scroll; el ticket correspondiente se activa si está visible y ningún otro ticket se marca cuando queda oculto por filtros/favoritos/límite.
 - Tests: `npm test -- --run` → 35 archivos / 285 tests OK. Se ampliaron tests de `stationInsights`, `GasStationsMap` (iconos/caché/títulos), `GasStationsMapPopupLifecycle` (selección única y badges), `StationList` (activo/insignia/convivencia), `StationCard`, `MapLegend` y `page` (recalculo de más barata por combustible/filtro abiertas y selección de marcador sin foco/scroll extra).
 - Estática: `npm run lint` → 0 errores (1 warning preexistente en `coverage/block-navigation.js`); `npm run build` → compilación, TypeScript y generación estática correctas.

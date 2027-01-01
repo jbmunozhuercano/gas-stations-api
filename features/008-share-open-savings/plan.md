@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en la rama `feat/004-tailwind-redesign`. Detalle de requisitos en `spec.md`. Depende de `005`, `006` y `007`.
+Implementado y mergeado en `main` mediante PR #43. Detalle de requisitos en `spec.md`. Depende de `005`, `006` y `007`.
 
 ## Dependencia
 

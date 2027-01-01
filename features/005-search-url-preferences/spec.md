@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado en `feat/004-tailwind-redesign` (pendiente de PR/merge/release). Parte del estado de `004-tailwind-redesign`. Versión objetivo: siguiente minor posterior a `3.0.0`.
+Implementado y mergeado en `main` mediante PR #43. Parte del estado de `004-tailwind-redesign`.
 
 ## Goal
 

@@ -26,22 +26,25 @@ Stable production SPA with:
 - Mobile filter bar aware of the virtual keyboard via `visualViewport`, with secondary filters in a collapsible panel and the `Filtros` toggle on the bottom row
 - Responsive layout (mobile, tablet, desktop) with balanced desktop filter-grid columns and a single-row bar from `xl`
 - Incremental station views: cached base coordinates/all-fuel prices and per-fuel views; favorites and open statuses derived separately
-- Vitest + React Testing Library suite (289 tests) with coverage tooling
+- Vitest + React Testing Library suite (290 tests) with coverage tooling
 
 Delivered SDD features:
 
 - `001-favorite-gas-station` — implemented in v2.5.0 and extended (popup heart, desktop panel)
 - `002-ux-reliability` — implemented and merged in v2.6.0
 - `003-rendering-performance` — implemented, merged via PR #39 and released in v2.6.1
-- `004-tailwind-redesign` — implemented on `feat/004-tailwind-redesign`
-- `005-search-url-preferences` — implemented on `feat/004-tailwind-redesign`
-- `006-visual-polish-map-list` — implemented on `feat/004-tailwind-redesign`
-- `007-persistent-cache-render` — implemented on `feat/004-tailwind-redesign`
-- `008-share-open-savings` — implemented on `feat/004-tailwind-redesign`
-- `009-lazy-map-popups` — implemented on `feat/004-tailwind-redesign`
-- `010-map-list-clarity` — implemented on `feat/004-tailwind-redesign`
+- `004-tailwind-redesign` — implemented, merged via PR #43 on `main`
+- `005-search-url-preferences` — implemented, merged via PR #43 on `main`
+- `006-visual-polish-map-list` — implemented, merged via PR #43 on `main`
+- `007-persistent-cache-render` — implemented, merged via PR #43 on `main`
+- `008-share-open-savings` — implemented, merged via PR #43 on `main`
+- `009-lazy-map-popups` — implemented, merged via PR #43 on `main`
+- `010-map-list-clarity` — implemented, merged via PR #43 on `main`
 
-No pending SDD features are currently specified.
+Pending SDD features:
+
+- `011-route-planning` — specified, pending implementation (target v3.2.0)
+- `012-mobile-popup-card` — implemented on `feat/012-mobile-popup-card`, pending merge
 
 ## Phase 1: Quality & Reliability
 
@@ -89,7 +92,7 @@ No pending SDD features are currently specified.
 
 ## Follow-ups (from 009)
 
-- [ ] Revisar el recorte vertical del popup en móvil cuando la tarjeta supera la altura del mapa (preexistente, detectado en la verificación de 009)
+- [x] Revisar el recorte vertical del popup en móvil cuando la tarjeta supera la altura del mapa (resuelto por `012-mobile-popup-card`, verificado a `390×844` y `390×667`)
 
 ## Follow-ups (from 010)
 
@@ -101,7 +104,7 @@ No pending SDD features are currently specified.
 
 - [x] Avoid rebuilding all `StationView` values when only favorites, fuel or the clock change (strict AC-2; resolved by `007-persistent-cache-render`)
 - [ ] Verify far-station focus/popup and physical-device keyboard behavior
-- [ ] Resolve pre-existing overlap of Leaflet zoom controls with `.listHeader` on desktop
+- [x] Resolve pre-existing overlap of Leaflet zoom controls with the desktop list header (resolved by `004-tailwind-redesign`; verified at 1440×1000)
 
 ## Principles
 
